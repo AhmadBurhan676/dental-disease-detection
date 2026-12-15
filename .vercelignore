@@ -1,0 +1,13 @@
+# Exclude local training datasets, raw model binaries (fetched with SHA256 check on cold start), and tests
+data/
+dataset_processed/
+models/*.pth
+tests/
+scripts/
+streamlit_app.py
+static/screenshots/
+__pycache__/
+*.pyc
+.pytest_cache/
+.git/
+.venv/

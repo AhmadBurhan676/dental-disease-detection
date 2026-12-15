@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "title": "DENTEX Test Sample 1: Caries & Deep Caries",
+    "filename": "sample_1.png",
+    "source_file": "val_33.png",
+    "url": "/static/samples/sample_1.png",
+    "ground_truth": ["Caries", "Deep Caries"]
+  },
+  {
+    "id": 2,
+    "title": "DENTEX Test Sample 2: Periapical Lesion & Impacted",
+    "filename": "sample_2.png",
+    "source_file": "val_38.png",
+    "url": "/static/samples/sample_2.png",
+    "ground_truth": ["Periapical Lesion", "Impacted"]
+  },
+  {
+    "id": 3,
+    "title": "DENTEX Test Sample 3: Multi-morbidity (Caries, Deep Caries, Periapical)",
+    "filename": "sample_3.png",
+    "source_file": "val_30.png",
+    "url": "/static/samples/sample_3.png",
+    "ground_truth": ["Caries", "Deep Caries", "Periapical Lesion"]
+  }
+]

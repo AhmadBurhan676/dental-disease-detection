@@ -13,10 +13,10 @@ The model is trained on ground-truth bounding box and multi-label annotations fr
 
 1. **Caries (Coronal / Interproximal):** Enamel and dentin demineralization causing radiolucency.
 2. **Deep Caries:** Advanced dentinal caries approaching or contacting the dental pulp.
-3. **Periapical Lesions (Apical Periodontitis):** Radiolucent areas surrounding root apices indicating inflammation, granuloma, or cyst.
+3. **Periapical Lesion:** Radiolucent areas surrounding root apices indicating inflammation, granuloma, or cyst.
 4. **Impacted Teeth:** Teeth prevented from erupting into normal physiological occlusion (frequently third molars).
 
-*(Note: Periodontitis was excluded from earlier iterations because public benchmark annotations with reliable ground truth were not provided in the primary dataset.)*
+> **Note:** Periodontitis is **not annotated** in the DENTEX dataset and is therefore **excluded** from this model. No fabricated or proxy labels are used.
 
 ---
 
@@ -68,14 +68,20 @@ python scripts/evaluate.py
 This writes `models/metrics.json` containing per-class precision, recall, F1, specificity, and ROC-AUC with 95% bootstrap confidence intervals, alongside ROC curves and confusion matrices in `static/`.
 
 ### 5. Launch Application
-Start the Streamlit clinical interface:
-```bash
-streamlit run streamlit_app.py
-```
-Or start the FastAPI backend:
+Start the FastAPI web application (`public/` clinical workstation UI + REST API):
 ```bash
 python -m backend.app
 ```
+Or start the Streamlit research dashboard:
+```bash
+streamlit run streamlit_app.py
+```
+
+### 6. Deploying to Vercel
+This repository is configured for **Vercel Functions (Python + Fluid Compute)** via `api/index.py`, `vercel.json`, and `public/`:
+1. Import `AhmadBurhan676/dental-disease-detection` in Vercel (or run `vercel --prod`).
+2. Ensure **Fluid Compute** and **Large Functions** (`VERCEL_SUPPORT_LARGE_FUNCTIONS=1`, enabled by default on new projects) are active so CPU-only PyTorch fits within the 5 GB function bundle limit.
+3. On cold start, `backend/model.py` automatically downloads `dental_model.pth` from GitHub Release `v1.0.0`, verifies its SHA256 digest (`72d2ae15...`), and caches it in `/tmp/dental_model.pth`. If the download fails, `/api/predict` returns HTTP 503 honestly instead of fabricated output.
 
 ---
 

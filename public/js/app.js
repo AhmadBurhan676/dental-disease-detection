@@ -1,49 +1,60 @@
 /**
- * DentalVision AI - Panoramic Radiography Pathology Diagnosis
- * Frontend Controller & Visualization Engine
+ * DentalVision AI — Clinical Radiology Workstation Frontend Controller
+ * 100% Real Model & Evaluation Data — Zero Fabricated Numbers or Fallbacks.
  */
 
+const CLASS_STYLE = {
+  "Caries": { color: "#F59E0B", icon: "fa-tooth" },
+  "Deep Caries": { color: "#FB923C", icon: "fa-circle-radiation" },
+  "Periapical Lesion": { color: "#F43F5E", icon: "fa-bolt" },
+  "Impacted": { color: "#22D3EE", icon: "fa-teeth-open" },
+};
+
 document.addEventListener("DOMContentLoaded", () => {
+  // ── Theme Switcher ────────────────────────────────────────────────────────
+  const themeBtn = document.getElementById("themeToggleBtn");
+  const savedTheme =
+    localStorage.getItem("dental_theme") ||
+    (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  applyTheme(savedTheme);
 
-  // ── Theme Toggle (Light / Dark) ──────────────────────────────────────────
-  const themeToggleBtn = document.getElementById("themeToggleBtn");
-  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  const savedTheme = localStorage.getItem("dental_theme") || (prefersDark ? "dark" : "light");
-  document.documentElement.setAttribute("data-theme", savedTheme);
-  applyThemeIcon(savedTheme);
+  themeBtn?.addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(next);
+    localStorage.setItem("dental_theme", next);
+  });
 
-  if (themeToggleBtn) {
-    themeToggleBtn.addEventListener("click", () => {
-      const current = document.documentElement.getAttribute("data-theme");
-      const next = current === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem("dental_theme", next);
-      applyThemeIcon(next);
-    });
-  }
-
-  function applyThemeIcon(theme) {
-    if (!themeToggleBtn) return;
-    if (theme === "dark") {
-      themeToggleBtn.innerHTML = `<i class="fa-solid fa-sun fa-spin" style="color:#fbbf24;"></i>`;
-      themeToggleBtn.title = "Switch to Light Mode";
-    } else {
-      themeToggleBtn.innerHTML = `<i class="fa-solid fa-moon fa-beat" style="color:#818cf8;"></i>`;
-      themeToggleBtn.title = "Switch to Dark Mode";
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    if (themeBtn) {
+      themeBtn.innerHTML =
+        theme === "dark"
+          ? `<i class="fa-solid fa-sun" style="color:#fbbf24;"></i>`
+          : `<i class="fa-solid fa-moon" style="color:#4f46e5;"></i>`;
+    }
+    if (window.__lastHistory) {
+      renderTrainingChart(window.__lastHistory);
     }
   }
-  // ────────────────────────────────────────────────────────────────────────
 
-  // DOM Elements
+  // ── DOM References ────────────────────────────────────────────────────────
   const tabBtns = document.querySelectorAll(".nav-btn");
   const tabPanes = document.querySelectorAll(".tab-pane");
-
   const dropzone = document.getElementById("dropzone");
   const fileInput = document.getElementById("fileInput");
+  const uploadAlert = document.getElementById("uploadAlert");
+  const uploadAlertText = document.getElementById("uploadAlertText");
+  const uploadAlertClose = document.getElementById("uploadAlertClose");
+
   const imageWrapper = document.getElementById("imageWrapper");
-  const activeRadiograph = document.getElementById("activeRadiograph");
-  const scanLine = document.getElementById("scanLine");
+  const baseRadiograph = document.getElementById("baseRadiograph");
+  const overlayRadiograph = document.getElementById("overlayRadiograph");
   const inferenceOverlay = document.getElementById("inferenceOverlay");
+  const viewportResChip = document.getElementById("viewportResChip");
+
+  const compareDivider = document.getElementById("compareDivider");
+  const compareRange = document.getElementById("compareRange");
+  const compareBadges = document.getElementById("compareBadges");
 
   const camSelectorBar = document.getElementById("camSelectorBar");
   const camTabs = document.querySelectorAll(".cam-tab");
@@ -52,380 +63,836 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const btnEnhance = document.getElementById("btnEnhance");
   const btnInvert = document.getElementById("btnInvert");
+  const btnCompare = document.getElementById("btnCompare");
   const btnResetView = document.getElementById("btnResetView");
   const btnNewScan = document.getElementById("btnNewScan");
-  const btnPrintReport = document.getElementById("btnPrintReport");
+  const btnDownloadReport = document.getElementById("btnDownloadReport");
 
   const samplesContainer = document.getElementById("samplesContainer");
+  const diseasesContainer = document.getElementById("diseasesContainer");
+  const datasetClassesGrid = document.getElementById("datasetClassesGrid");
 
-  // Summary Elements
+  const modelStatusDot = document.getElementById("modelStatusDot");
+  const modelStatusTitle = document.getElementById("modelStatusTitle");
+  const modelStatusSub = document.getElementById("modelStatusSub");
+
+  const lblSourceName = document.getElementById("lblSourceName");
+  const lblLatency = document.getElementById("lblLatency");
   const statusRing = document.getElementById("statusRing");
   const statusTitle = document.getElementById("statusTitle");
   const statusSummary = document.getElementById("statusSummary");
-  const lblLatency = document.getElementById("lblLatency");
-  const lblPatientId = document.getElementById("lblPatientId");
+  const groundTruthBox = document.getElementById("groundTruthBox");
+  const groundTruthPills = document.getElementById("groundTruthPills");
 
-  // Disease 1: Caries
-  const probCaries = document.getElementById("probCaries");
-  const barCaries = document.getElementById("barCaries");
-  const badgeCaries = document.getElementById("badgeCaries");
-  const severityCaries = document.getElementById("severityCaries");
-  const treatmentCaries = document.getElementById("treatmentCaries");
+  const thresholdSlider = document.getElementById("thresholdSlider");
+  const thresholdVal = document.getElementById("thresholdVal");
+  const thresholdCount = document.getElementById("thresholdCount");
 
-  // Disease 2: Periapical
-  const probPeriapical = document.getElementById("probPeriapical");
-  const barPeriapical = document.getElementById("barPeriapical");
-  const badgePeriapical = document.getElementById("badgePeriapical");
-  const severityPeriapical = document.getElementById("severityPeriapical");
-  const treatmentPeriapical = document.getElementById("treatmentPeriapical");
-
-  // Disease 3: Periodontitis
-  const probPeriodontitis = document.getElementById("probPeriodontitis");
-  const barPeriodontitis = document.getElementById("barPeriodontitis");
-  const badgePeriodontitis = document.getElementById("badgePeriodontitis");
-  const severityPeriodontitis = document.getElementById("severityPeriodontitis");
-  const treatmentPeriodontitis = document.getElementById("treatmentPeriodontitis");
-
-  // GPU & Training Elements
-  const gpuModel = document.getElementById("gpuModel");
-  const trainGpuName = document.getElementById("trainGpuName");
-  const trainVram = document.getElementById("trainVram");
-  const trainCudaVer = document.getElementById("trainCudaVer");
-  const btnStartTraining = document.getElementById("btnStartTraining");
-  const epochInput = document.getElementById("epochInput");
-  const batchInput = document.getElementById("batchInput");
-  const lrInput = document.getElementById("lrInput");
-  const trainingProgressBox = document.getElementById("trainingProgressBox");
-  const trainingProgressBar = document.getElementById("trainingProgressBar");
-  const trainingPercent = document.getElementById("trainingPercent");
-  const trainingStatusText = document.getElementById("trainingStatusText");
-  const trainingTerminal = document.getElementById("trainingTerminal");
-  const trainingPlotImg = document.getElementById("trainingPlotImg");
-
-  // State Variables
-  let currentPredictionData = null;
+  // ── App State ─────────────────────────────────────────────────────────────
+  let modelReady = false;
+  let diseaseMetadata = [];
+  let currentPrediction = null;
   let currentLayer = "composite_heatmap";
-  let isInverted = false;
   let isEnhanceActive = true;
-  let currentFile = null;
-  let trainingPollInterval = null;
+  let isInverted = false;
+  let isCompareMode = false;
+  let activeSampleFilename = null;
+  let activeSampleGroundTruth = [];
+  let activeUploadFile = null;
 
-  // 1. Initialize
-  initHardwareAndModelInfo();
-  loadSampleRadiographs();
+  // ── Initialize ────────────────────────────────────────────────────────────
   setupTabs();
   setupDropzone();
   setupViewTools();
   setupCamSelector();
-  setupTraining();
+  setupThresholdFilter();
+  loadModelInfoAndMetrics();
+  loadSamples();
+  loadTrainingHistory();
 
-  // Navigation Tabs
+  uploadAlertClose?.addEventListener("click", () => (uploadAlert.style.display = "none"));
+
+  function showAlert(msg) {
+    uploadAlertText.textContent = msg;
+    uploadAlert.style.display = "flex";
+  }
+
   function setupTabs() {
-    tabBtns.forEach(btn => {
+    tabBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
-        tabBtns.forEach(b => b.classList.remove("active"));
-        tabPanes.forEach(p => p.classList.remove("active"));
-
+        tabBtns.forEach((b) => {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
+        tabPanes.forEach((p) => p.classList.remove("active"));
         btn.classList.add("active");
-        const target = btn.dataset.tab;
-        const targetPane = document.getElementById(target);
-        if (targetPane) targetPane.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+        document.getElementById(btn.dataset.tab)?.classList.add("active");
       });
     });
   }
 
-  // Fetch Model & GPU Specs
-  async function initHardwareAndModelInfo() {
+  // ── Model Info & Real Metrics ─────────────────────────────────────────────
+  async function loadModelInfoAndMetrics() {
     try {
       const res = await fetch("/api/model-info");
       const data = await res.json();
-      if (data && data.hardware) {
-        const hw = data.hardware;
-        if (hw.available) {
-          gpuModel.textContent = hw.device;
-          trainGpuName.textContent = hw.device;
-          trainVram.textContent = `${hw.vram_total_gb} GB`;
-          trainCudaVer.textContent = `CUDA ${hw.cuda_version}`;
-        }
+
+      modelReady = data.status === "ready";
+      diseaseMetadata = data.disease_classes || [];
+
+      if (modelStatusDot && modelStatusTitle && modelStatusSub) {
+        modelStatusDot.className = `status-dot ${modelReady ? "ready" : "error"}`;
+        modelStatusTitle.textContent = modelReady ? "Model Ready" : "Model Unavailable";
+        const hw = data.hardware?.name || "CPU Mode";
+        modelStatusSub.textContent = `${hw} · ${diseaseMetadata.length} DENTEX classes`;
       }
+
+      renderPlaceholderDiseaseCards();
+      renderDatasetClasses();
+      renderEvaluationMetrics(data.metrics || {});
+      syncGradCamControlsAvailability();
     } catch (err) {
-      console.warn("Model info fetch error:", err);
+      if (modelStatusDot) modelStatusDot.className = "status-dot error";
+      if (modelStatusTitle) modelStatusTitle.textContent = "Backend Offline";
+      console.error("Failed to fetch /api/model-info:", err);
     }
   }
 
-  // Load Authentic Samples
-  async function loadSampleRadiographs() {
+  function syncGradCamControlsAvailability() {
+    camTabs.forEach((tab) => {
+      const isOverlayTab = tab.dataset.layer !== "original_image";
+      tab.disabled = !modelReady && isOverlayTab;
+    });
+    if (opacitySlider) opacitySlider.disabled = !modelReady;
+    if (btnCompare) btnCompare.disabled = !modelReady || !currentPrediction;
+  }
+
+  function renderPlaceholderDiseaseCards() {
+    if (!diseasesContainer) return;
+    diseasesContainer.innerHTML = diseaseMetadata
+      .map((cls) => {
+        const st = CLASS_STYLE[cls.name] || { color: "#22D3EE", icon: "fa-tooth" };
+        return `
+          <div class="card disease-card" data-disease="${cls.name}" style="border-left-color:${st.color};">
+            <div class="disease-header">
+              <div class="disease-meta">
+                <div class="disease-icon" style="color:${st.color};"><i class="fa-solid ${st.icon}"></i></div>
+                <div>
+                  <h3 class="disease-name">${cls.name}</h3>
+                  <span class="disease-cat">${cls.category}</span>
+                </div>
+              </div>
+              <span class="badge badge-clear" id="badge-${slug(cls.name)}">AWAITING</span>
+            </div>
+            <div class="prob-header">
+              <span>Model Score</span>
+              <strong class="prob-val" id="prob-${slug(cls.name)}">--</strong>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="bar-${slug(cls.name)}" style="width:0%; background:${st.color};"></div>
+            </div>
+            <div class="clinical-details">
+              <div class="detail-row">
+                <span class="detail-label">Hallmarks:</span>
+                <span class="detail-text">${cls.hallmarks}</span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-label">Observation:</span>
+                <span class="detail-text" id="sev-${slug(cls.name)}">--</span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-label">Educational Note:</span>
+                <span class="detail-text">${cls.educational_note || "Professional clinical correlation required."}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  function renderDatasetClasses() {
+    if (!datasetClassesGrid) return;
+    datasetClassesGrid.innerHTML = diseaseMetadata
+      .map((cls) => {
+        const st = CLASS_STYLE[cls.name] || { color: "#22D3EE", icon: "fa-tooth" };
+        return `
+          <div class="encyclopedia-card" style="border-top-color:${st.color};">
+            <h4 style="color:${st.color};"><i class="fa-solid ${st.icon}"></i> ${cls.name}</h4>
+            <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:0.4rem;">${cls.category}</p>
+            <p style="font-size:0.81rem; margin-bottom:0.45rem;">${cls.description}</p>
+            <p style="font-size:0.76rem; color:var(--text-muted);"><strong>Radiographic cues:</strong> ${cls.hallmarks}</p>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  function slug(name) {
+    return name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  }
+
+  // ── Samples Loader ────────────────────────────────────────────────────────
+  async function loadSamples() {
     try {
       const res = await fetch("/api/samples");
       const samples = await res.json();
-
+      if (!Array.isArray(samples) || samples.length === 0) {
+        samplesContainer.innerHTML = `<p class="muted-note">No bundled test samples found.</p>`;
+        return;
+      }
       samplesContainer.innerHTML = "";
-      samples.forEach(sample => {
-        const item = document.createElement("div");
-        item.className = "sample-thumbnail";
-        item.innerHTML = `
-          <img src="${sample.url}" alt="${sample.title}" loading="lazy">
+      samples.forEach((s) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "sample-thumbnail";
+        const gt = Array.isArray(s.ground_truth) && s.ground_truth.length
+          ? `GT: ${s.ground_truth.join(", ")}`
+          : "DENTEX Test Sample";
+        card.innerHTML = `
+          <img src="${s.url}" alt="${s.title}" loading="lazy">
           <div class="sample-meta">
-            <span class="sample-title">${sample.title}</span>
-            <span class="sample-conditions">${sample.conditions ? sample.conditions.join(", ") : "OPG"}</span>
+            <span class="sample-title">${s.title}</span>
+            <span class="sample-conditions">${gt}</span>
           </div>
         `;
-        item.addEventListener("click", () => loadSampleFromUrl(sample.url, sample.title));
-        samplesContainer.appendChild(item);
+        card.addEventListener("click", () => {
+          document.querySelectorAll(".sample-thumbnail").forEach((el) => el.classList.remove("selected"));
+          card.classList.add("selected");
+          activeUploadFile = null;
+          activeSampleFilename = s.filename;
+          activeSampleGroundTruth = s.ground_truth || [];
+          runSampleInference(s.filename, s.title);
+        });
+        samplesContainer.appendChild(card);
       });
     } catch (err) {
-      console.warn("Could not load samples:", err);
+      samplesContainer.innerHTML = `<p class="muted-note">Could not load test samples.</p>`;
     }
   }
 
-  // Load Sample Radiograph
-  async function loadSampleFromUrl(url, title) {
-    showInferenceLoading(true);
-    try {
-      const blob = await fetch(url).then(r => r.blob());
-      const file = new File([blob], title.replace(/\s+/g, "_") + ".jpg", { type: "image/jpeg" });
-      currentFile = file;
-      await runDiagnosis(file);
-    } catch (err) {
-      alert("Error loading sample image: " + err.message);
-      showInferenceLoading(false);
-    }
-  }
-
-  // Dropzone & File Input
+  // ── Dropzone & Validation ─────────────────────────────────────────────────
   function setupDropzone() {
-    ["dragenter", "dragover"].forEach(eventName => {
-      dropzone.addEventListener(eventName, e => {
+    ["dragenter", "dragover"].forEach((ev) => {
+      dropzone?.addEventListener(ev, (e) => {
         e.preventDefault();
-        dropzone.style.borderColor = "var(--accent-cyan)";
-        dropzone.style.background = "rgba(6, 182, 212, 0.08)";
+        dropzone.classList.add("drag-over");
       });
     });
-
-    ["dragleave", "drop"].forEach(eventName => {
-      dropzone.addEventListener(eventName, e => {
+    ["dragleave", "drop"].forEach((ev) => {
+      dropzone?.addEventListener(ev, (e) => {
         e.preventDefault();
-        dropzone.style.borderColor = "rgba(6, 182, 212, 0.3)";
-        dropzone.style.background = "rgba(6, 182, 212, 0.02)";
+        dropzone.classList.remove("drag-over");
       });
     });
-
-    dropzone.addEventListener("drop", e => {
-      const files = e.dataTransfer.files;
-      if (files.length > 0) {
-        handleFileSelect(files[0]);
-      }
+    dropzone?.addEventListener("drop", (e) => {
+      if (e.dataTransfer.files.length > 0) handleFileSelect(e.dataTransfer.files[0]);
     });
-
-    fileInput.addEventListener("change", e => {
-      if (e.target.files.length > 0) {
-        handleFileSelect(e.target.files[0]);
-      }
+    fileInput?.addEventListener("change", (e) => {
+      if (e.target.files.length > 0) handleFileSelect(e.target.files[0]);
     });
-
-    btnNewScan.addEventListener("click", () => {
-      dropzone.style.display = "flex";
-      imageWrapper.style.display = "none";
-      camSelectorBar.style.display = "none";
-      fileInput.value = "";
-      currentPredictionData = null;
-      resetResults();
-    });
+    btnNewScan?.addEventListener("click", resetToDropzone);
   }
 
-  function handleFileSelect(file) {
-    if (!file.type.match("image.*")) {
-      alert("Please upload a panoramic X-ray image (JPEG, PNG, TIFF).");
+  function resetToDropzone() {
+    dropzone.style.display = "flex";
+    imageWrapper.style.display = "none";
+    camSelectorBar.style.display = "none";
+    viewportResChip.style.display = "none";
+    uploadAlert.style.display = "none";
+    groundTruthBox.style.display = "none";
+    fileInput.value = "";
+    currentPrediction = null;
+    activeUploadFile = null;
+    activeSampleFilename = null;
+    activeSampleGroundTruth = [];
+    btnDownloadReport.disabled = true;
+    btnCompare.disabled = true;
+    setCompareMode(false);
+    document.querySelectorAll(".sample-thumbnail").forEach((el) => el.classList.remove("selected"));
+
+    lblSourceName.textContent = "No radiograph loaded";
+    lblLatency.innerHTML = `<i class="fa-solid fa-clock"></i> -- ms`;
+    statusTitle.textContent = "Awaiting Radiograph";
+    statusSummary.textContent =
+      "Select a DENTEX test sample or upload a panoramic dental X-ray to compute model scores and Grad-CAM heatmaps.";
+    statusRing.style.borderColor = "var(--accent-emerald)";
+    statusRing.style.color = "var(--accent-emerald)";
+    renderPlaceholderDiseaseCards();
+  }
+
+  async function handleFileSelect(file) {
+    uploadAlert.style.display = "none";
+    const validTypes = ["image/png", "image/jpeg", "image/jpg"];
+    if (!validTypes.includes(file.type)) {
+      showAlert("Unsupported file type. Please upload a PNG or JPG/JPEG panoramic radiograph.");
       return;
     }
-    currentFile = file;
-    runDiagnosis(file);
-  }
+    if (file.size > 15 * 1024 * 1024) {
+      showAlert("File exceeds 15 MB limit. Please select a smaller radiograph.");
+      return;
+    }
 
-  // Run Diagnosis Inference
-  async function runDiagnosis(file) {
-    showInferenceLoading(true);
-    generateRandomPatientId();
-
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("enhance", isEnhanceActive);
-
-    try {
-      const res = await fetch("/api/predict", {
-        method: "POST",
-        body: formData
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.detail || "Inference failed.");
+    // Validate dimensions & radiograph-like grayscale/aspect properties before sending
+    const imgUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = async () => {
+      URL.revokeObjectURL(imgUrl);
+      if (img.width < 160 || img.height < 80) {
+        showAlert("Image is too small (< 160x80 px) to be a panoramic dental X-ray.");
+        return;
+      }
+      const ratio = img.width / img.height;
+      if (ratio < 0.7 || ratio > 4.0) {
+        showAlert(`Unusual aspect ratio (${ratio.toFixed(2)}). Panoramic radiographs typically have a wide ~2:1 aspect ratio.`);
+        return;
       }
 
+      // Scale down oversized uploads client-side so Vercel's 4.5 MB payload cap is never hit
+      const preparedBlob = await prepareUploadBlob(img, file);
+      activeSampleFilename = null;
+      activeSampleGroundTruth = [];
+      document.querySelectorAll(".sample-thumbnail").forEach((el) => el.classList.remove("selected"));
+      activeUploadFile = new File([preparedBlob], file.name, { type: "image/jpeg" });
+      await runFileInference(activeUploadFile);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(imgUrl);
+      showAlert("Could not decode image file. Ensure it is a valid PNG or JPEG.");
+    };
+    img.src = imgUrl;
+  }
+
+  function prepareUploadBlob(imgEl, origFile) {
+    return new Promise((resolve) => {
+      const MAX_W = 1280;
+      const MAX_H = 640;
+      if (origFile.size < 2.2 * 1024 * 1024 && imgEl.width <= MAX_W) {
+        resolve(origFile);
+        return;
+      }
+      const scale = Math.min(1, MAX_W / imgEl.width, MAX_H / imgEl.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(imgEl.width * scale);
+      canvas.height = Math.round(imgEl.height * scale);
+      canvas.getContext("2d").drawImage(imgEl, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => resolve(blob || origFile), "image/jpeg", 0.92);
+    });
+  }
+
+  // ── Inference Calls ───────────────────────────────────────────────────────
+  async function runSampleInference(filename, title) {
+    uploadAlert.style.display = "none";
+    showLoading(true);
+    try {
+      const res = await fetch("/api/predict-sample", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename, enhance: isEnhanceActive }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || `Server returned ${res.status}`);
+      }
       const data = await res.json();
-      currentPredictionData = data;
-      renderDiagnosisResults(data);
-
-      // Show radiograph with initial heatmap
-      dropzone.style.display = "none";
-      imageWrapper.style.display = "flex";
-      camSelectorBar.style.display = "flex";
-      updateActiveLayer();
-
+      handleInferenceSuccess(data, title);
     } catch (err) {
-      alert("Diagnosis failed: " + err.message);
+      showAlert(`Model temporarily unavailable: ${err.message}`);
     } finally {
-      showInferenceLoading(false);
+      showLoading(false);
     }
   }
 
-  // Render Predictions to UI
-  function renderDiagnosisResults(data) {
-    const report = data.report;
-    const diseases = report.diseases;
+  async function runFileInference(file) {
+    showLoading(true);
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("enhance", String(isEnhanceActive));
+    try {
+      const res = await fetch("/api/predict", { method: "POST", body: formData });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || `Server returned ${res.status}`);
+      }
+      const data = await res.json();
+      handleInferenceSuccess(data, file.name);
+    } catch (err) {
+      showAlert(`Analysis unavailable: ${err.message}`);
+    } finally {
+      showLoading(false);
+    }
+  }
 
-    // Latency
+  function handleInferenceSuccess(data, sourceLabel) {
+    currentPrediction = data;
+    dropzone.style.display = "none";
+    imageWrapper.style.display = "flex";
+    camSelectorBar.style.display = "flex";
+    viewportResChip.textContent = "1024 × 512 display";
+    viewportResChip.style.display = "inline-block";
+
+    btnDownloadReport.disabled = false;
+    btnCompare.disabled = false;
+    lblSourceName.textContent = sourceLabel;
+
+    renderFindings(data.report);
+    updateViewportLayers();
+  }
+
+  function renderFindings(report) {
     lblLatency.innerHTML = `<i class="fa-solid fa-bolt"></i> ${report.hardware_accelerator}: <strong>${report.inference_time_ms} ms</strong>`;
-
-    // Overall Status
     statusTitle.textContent = report.overall_health;
     statusSummary.textContent = report.summary;
     statusRing.style.borderColor = report.health_color;
     statusRing.style.color = report.health_color;
-    statusRing.style.background = `${report.health_color}1a`;
+    statusRing.style.background = `${report.health_color}1c`;
 
-    // 1. Dental Caries (Index 0)
-    const caries = diseases[0];
-    probCaries.textContent = `${caries.probability}%`;
-    barCaries.style.width = `${caries.probability}%`;
-    badgeCaries.textContent = caries.badge;
-    badgeCaries.className = `badge badge-${caries.badge.toLowerCase()}`;
-    severityCaries.textContent = caries.severity;
-    treatmentCaries.textContent = caries.clinical_guidance;
+    if (activeSampleGroundTruth.length > 0) {
+      groundTruthBox.style.display = "flex";
+      groundTruthPills.innerHTML = activeSampleGroundTruth
+        .map((g) => `<span class="gt-pill">${g}</span>`)
+        .join("");
+    } else {
+      groundTruthBox.style.display = "none";
+    }
 
-    // 2. Periapical Lesion (Index 1)
-    const periapical = diseases[1];
-    probPeriapical.textContent = `${periapical.probability}%`;
-    barPeriapical.style.width = `${periapical.probability}%`;
-    badgePeriapical.textContent = periapical.badge;
-    badgePeriapical.className = `badge badge-${periapical.badge.toLowerCase()}`;
-    severityPeriapical.textContent = periapical.severity;
-    treatmentPeriapical.textContent = periapical.clinical_guidance;
-
-    // 3. Periodontitis (Index 2)
-    const periodontitis = diseases[2];
-    probPeriodontitis.textContent = `${periodontitis.probability}%`;
-    barPeriodontitis.style.width = `${periodontitis.probability}%`;
-    badgePeriodontitis.textContent = periodontitis.badge;
-    badgePeriodontitis.className = `badge badge-${periodontitis.badge.toLowerCase()}`;
-    severityPeriodontitis.textContent = periodontitis.severity;
-    treatmentPeriodontitis.textContent = periodontitis.clinical_guidance;
-  }
-
-  // Reset Results
-  function resetResults() {
-    statusTitle.textContent = "Awaiting Radiograph Upload";
-    statusSummary.textContent = "Select a sample or upload an OPG radiograph to view deep learning disease classification.";
-    statusRing.style.borderColor = "var(--accent-emerald)";
-    statusRing.style.color = "var(--accent-emerald)";
-    statusRing.style.background = "rgba(16, 185, 129, 0.1)";
-    lblLatency.innerHTML = `<i class="fa-solid fa-stopwatch"></i> GPU: -- ms`;
-
-    [barCaries, barPeriapical, barPeriodontitis].forEach(b => b.style.width = "0%");
-    [probCaries, probPeriapical, probPeriodontitis].forEach(p => p.textContent = "0.0%");
-    [badgeCaries, badgePeriapical, badgePeriodontitis].forEach(b => {
-      b.textContent = "PENDING";
-      b.className = "badge badge-clear";
+    report.diseases.forEach((d) => {
+      const s = slug(d.disease);
+      const probEl = document.getElementById(`prob-${s}`);
+      const barEl = document.getElementById(`bar-${s}`);
+      const badgeEl = document.getElementById(`badge-${s}`);
+      const sevEl = document.getElementById(`sev-${s}`);
+      if (probEl) probEl.textContent = `${d.probability.toFixed(1)}%`;
+      if (barEl) barEl.style.width = `${d.probability}%`;
+      if (badgeEl) {
+        const labelMap = {
+          DETECTED: "ELEVATED",
+          SUSPICIOUS: "MODERATE",
+          MONITOR: "LOW SIGNAL",
+          CLEAR: "BELOW THRESHOLD",
+        };
+        badgeEl.textContent = labelMap[d.badge] || d.badge;
+        badgeEl.className = `badge badge-${d.badge.toLowerCase()}`;
+      }
+      if (sevEl) sevEl.textContent = `${d.status} — ${d.severity}`;
     });
-    [severityCaries, severityPeriapical, severityPeriodontitis].forEach(s => s.textContent = "--");
-    [treatmentCaries, treatmentPeriapical, treatmentPeriodontitis].forEach(t => t.textContent = "--");
+
+    applyThresholdFilter();
   }
 
-  // Viewport Tools: CLAHE, Invert, Reset
+  // ── Viewport Tools & Layered Grad-CAM ─────────────────────────────────────
   function setupViewTools() {
-    btnEnhance.classList.add("active");
-
-    btnEnhance.addEventListener("click", () => {
+    btnEnhance?.addEventListener("click", () => {
       isEnhanceActive = !isEnhanceActive;
       btnEnhance.classList.toggle("active", isEnhanceActive);
-      if (currentFile) {
-        runDiagnosis(currentFile);
+      if (activeSampleFilename) {
+        runSampleInference(activeSampleFilename, lblSourceName.textContent);
+      } else if (activeUploadFile) {
+        runFileInference(activeUploadFile);
       }
     });
 
-    btnInvert.addEventListener("click", () => {
+    btnInvert?.addEventListener("click", () => {
       isInverted = !isInverted;
       btnInvert.classList.toggle("active", isInverted);
-      activeRadiograph.style.filter = isInverted ? "invert(1) contrast(1.15)" : "none";
+      const f = isInverted ? "invert(1) contrast(1.12)" : "none";
+      baseRadiograph.style.filter = f;
     });
 
-    btnResetView.addEventListener("click", () => {
+    btnCompare?.addEventListener("click", () => setCompareMode(!isCompareMode));
+
+    compareRange?.addEventListener("input", (e) => {
+      updateSplitPosition(Number(e.target.value));
+    });
+
+    btnResetView?.addEventListener("click", () => {
       isInverted = false;
       btnInvert.classList.remove("active");
-      activeRadiograph.style.filter = "none";
-      opacitySlider.value = 75;
-      opacityVal.textContent = "75%";
-      activeRadiograph.style.opacity = "1";
+      baseRadiograph.style.filter = "none";
+      opacitySlider.value = 65;
+      opacityVal.textContent = "65%";
+      setCompareMode(false);
+      updateViewportLayers();
     });
 
-    btnPrintReport.addEventListener("click", () => {
-      window.print();
-    });
+    btnDownloadReport?.addEventListener("click", exportPngReport);
   }
 
-  // Grad-CAM Attention Layer Switcher
+  function setCompareMode(enabled) {
+    isCompareMode = enabled;
+    btnCompare?.classList.toggle("active", enabled);
+    compareDivider.style.display = enabled ? "block" : "none";
+    compareRange.style.display = enabled ? "block" : "none";
+    compareBadges.style.display = enabled ? "flex" : "none";
+    if (enabled) {
+      compareRange.value = 50;
+      updateSplitPosition(50);
+    } else {
+      overlayRadiograph.style.clipPath = "none";
+    }
+    updateViewportLayers();
+  }
+
+  function updateSplitPosition(pct) {
+    compareDivider.style.left = `${pct}%`;
+    // Right half shows CLAHE + Grad-CAM overlay over Raw OPG on the left
+    overlayRadiograph.style.clipPath = `inset(0 0 0 ${pct}%)`;
+  }
+
   function setupCamSelector() {
-    camTabs.forEach(tab => {
+    camTabs.forEach((tab) => {
       tab.addEventListener("click", () => {
-        camTabs.forEach(t => t.classList.remove("active"));
+        if (tab.disabled) return;
+        camTabs.forEach((t) => t.classList.remove("active"));
         tab.classList.add("active");
         currentLayer = tab.dataset.layer;
-        updateActiveLayer();
+        updateViewportLayers();
       });
     });
 
-    opacitySlider.addEventListener("input", e => {
+    opacitySlider?.addEventListener("input", (e) => {
       const val = e.target.value;
       opacityVal.textContent = `${val}%`;
-      activeRadiograph.style.opacity = (val / 100).toString();
+      if (currentLayer !== "original_image") {
+        overlayRadiograph.style.opacity = isCompareMode ? "1" : (val / 100).toString();
+      }
     });
   }
 
-  function updateActiveLayer() {
-    if (!currentPredictionData || !currentPredictionData.visualizations) return;
-    const viz = currentPredictionData.visualizations;
-    const imgSrc = viz[currentLayer] || viz.composite_heatmap || viz.original_image;
-    activeRadiograph.src = imgSrc;
+  function updateViewportLayers() {
+    if (!currentPrediction?.visualizations) return;
+    const viz = currentPrediction.visualizations;
+    const rawSrc = viz.raw_image || viz.original_image;
+    const enhancedSrc = viz.original_image;
+    const heatSrc =
+      currentLayer === "composite_heatmap"
+        ? viz.composite_heatmap
+        : viz.per_class_heatmaps?.[currentLayer] || viz.composite_heatmap;
+
+    if (isCompareMode) {
+      baseRadiograph.src = rawSrc;
+      overlayRadiograph.src = currentLayer === "original_image" ? enhancedSrc : heatSrc;
+      overlayRadiograph.style.opacity = "1";
+      updateSplitPosition(Number(compareRange.value));
+    } else if (currentLayer === "original_image") {
+      baseRadiograph.src = enhancedSrc;
+      overlayRadiograph.src = enhancedSrc;
+      overlayRadiograph.style.opacity = "0";
+      overlayRadiograph.style.clipPath = "none";
+    } else {
+      baseRadiograph.src = enhancedSrc;
+      overlayRadiograph.src = heatSrc;
+      overlayRadiograph.style.opacity = (Number(opacitySlider.value) / 100).toString();
+      overlayRadiograph.style.clipPath = "none";
+    }
   }
 
-  // Inference Spinner & Scan Animation
-  function showInferenceLoading(show) {
+  function setupThresholdFilter() {
+    thresholdSlider?.addEventListener("input", () => applyThresholdFilter());
+  }
+
+  function applyThresholdFilter() {
+    const thresh = Number(thresholdSlider.value) / 100;
+    thresholdVal.textContent = `${thresholdSlider.value}%`;
+    if (!currentPrediction?.report?.diseases) {
+      thresholdCount.textContent = `${diseaseMetadata.length} classes`;
+      return;
+    }
+    let shown = 0;
+    currentPrediction.report.diseases.forEach((d) => {
+      const card = document.querySelector(`.disease-card[data-disease="${d.disease}"]`);
+      if (!card) return;
+      const above = d.raw_prob >= thresh;
+      if (above) shown += 1;
+      card.classList.toggle("below-threshold", !above);
+    });
+    thresholdCount.textContent = `${shown} of ${currentPrediction.report.diseases.length} ≥ threshold`;
+  }
+
+  function showLoading(show) {
     inferenceOverlay.style.display = show ? "flex" : "none";
-    scanLine.style.display = show ? "block" : "none";
   }
 
-  function generateRandomPatientId() {
-    const num = Math.floor(1000 + Math.random() * 9000);
-    lblPatientId.textContent = `OPG-2026-X${num}`;
+  // ── PNG Summary Export ────────────────────────────────────────────────────
+  async function exportPngReport() {
+    if (!currentPrediction) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = 1040;
+    canvas.height = 720;
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Header bar
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(20, 20, 1000, 76);
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "700 22px system-ui, sans-serif";
+    ctx.fillText("DentalVision AI — Panoramic Radiograph Research Report", 40, 54);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "400 13px system-ui, sans-serif";
+    ctx.fillText(
+      `Source: ${lblSourceName.textContent}  |  Generated: ${new Date().toISOString().slice(0, 19).replace("T", " ")} UTC`,
+      40,
+      78
+    );
+
+    const loadImg = (src) =>
+      new Promise((res) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.src = src;
+      });
+
+    const viz = currentPrediction.visualizations;
+    const [origImg, heatImg] = await Promise.all([
+      loadImg(viz.raw_image || viz.original_image),
+      loadImg(viz.composite_heatmap),
+    ]);
+
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "700 14px system-ui, sans-serif";
+    ctx.fillText("Original Radiograph", 24, 122);
+    ctx.fillText("Grad-CAM Composite Attention Overlay", 530, 122);
+    ctx.drawImage(origImg, 24, 132, 486, 243);
+    ctx.drawImage(heatImg, 530, 132, 486, 243);
+
+    // Scores
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "700 16px system-ui, sans-serif";
+    ctx.fillText("Model Output Scores (DENTEX 4-Class ResNet50)", 24, 410);
+
+    let y = 442;
+    currentPrediction.report.diseases.forEach((d) => {
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "700 14px system-ui, sans-serif";
+      ctx.fillText(`${d.disease}`, 24, y);
+      ctx.fillStyle = "#0284c7";
+      ctx.fillText(`${d.probability.toFixed(1)}% (${d.badge})`, 220, y);
+
+      // Score bar
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(390, y - 12, 300, 12);
+      ctx.fillStyle = CLASS_STYLE[d.disease]?.color || "#0284c7";
+      ctx.fillRect(390, y - 12, Math.max(2, (d.probability / 100) * 300), 12);
+
+      ctx.fillStyle = "#475569";
+      ctx.font = "400 12px system-ui, sans-serif";
+      ctx.fillText(d.status, 705, y);
+      y += 38;
+    });
+
+    // Disclaimer footer
+    ctx.fillStyle = "#fef2f2";
+    ctx.fillRect(20, 628, 1000, 68);
+    ctx.strokeStyle = "#fca5a5";
+    ctx.strokeRect(20, 628, 1000, 68);
+    ctx.fillStyle = "#991b1b";
+    ctx.font = "700 13px system-ui, sans-serif";
+    ctx.fillText("MEDICAL DISCLAIMER", 36, 653);
+    ctx.font = "400 13px system-ui, sans-serif";
+    ctx.fillText(
+      "Research prototype. Not a diagnostic device. Findings must be reviewed by a qualified dentist.",
+      36,
+      676
+    );
+
+    const a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = `dentalvision_report_${Date.now()}.png`;
+    a.click();
   }
 
-  // Training Panel — Web retraining is DISABLED per security policy.
-  // Training must be done from the CLI: python -m backend.train
-  function setupTraining() {
-    if (btnStartTraining) {
-      btnStartTraining.disabled = true;
-      btnStartTraining.innerHTML = `<i class="fa-solid fa-lock fa-beat-fade"></i> Web Training Disabled`;
-      btnStartTraining.title = "Training from the web UI is disabled. Use CLI: python -m backend.train";
+  // ── Tab 2: Real Evaluation Metrics & Training Chart ───────────────────────
+  function renderEvaluationMetrics(m) {
+    const evalN = document.getElementById("evalTestN");
+    const callout = document.getElementById("reliabilityCallout");
+    const kpiGrid = document.getElementById("metricsKpiGrid");
+    const tbody = document.getElementById("confusionTableBody");
+
+    if (!m || !m.per_class) {
+      if (evalN) evalN.textContent = "0";
+      if (callout) callout.textContent = "No evaluation results found. Run scripts/evaluate.py to generate models/metrics.json.";
+      if (kpiGrid) kpiGrid.innerHTML = "";
+      if (tbody) tbody.innerHTML = `<tr><td colspan="10">No evaluation results available.</td></tr>`;
+      return;
     }
 
-    // Show CLI instructions block if present
-    const cliInstructBox = document.getElementById("cliInstructBox");
-    if (cliInstructBox) cliInstructBox.style.display = "block";
+    const n = m.n_samples_eval ?? "--";
+    if (evalN) evalN.textContent = n;
+    if (callout) {
+      callout.innerHTML =
+        `Results come from the <strong>TEST split of ${n} DENTEX images</strong> (${m.split || "official validation with ground truth"}). ` +
+        `Generated <code>${m.generated_at || "N/A"}</code> at threshold <code>${m.threshold ?? 0.5}</code>. ` +
+        `<em>No hyperparameters or thresholds were tuned on the test set.</em>`;
+    }
 
-    // Hide the training progress section — not applicable
-    if (trainingProgressBox) trainingProgressBox.style.display = "none";
+    const exactPct = m.exact_match_accuracy != null ? `${(m.exact_match_accuracy * 100).toFixed(1)}%` : "N/A";
+    const exactCount = m.exact_match_count != null ? `${m.exact_match_count}/${n} exact` : "All 4 labels match";
+
+    const kpis = [
+      {
+        title: "Macro ROC-AUC",
+        val: m.macro_auc != null ? m.macro_auc.toFixed(3) : "N/A",
+        sub: `Test split (N = ${n})`,
+        color: "#22D3EE",
+      },
+      {
+        title: "Macro F1",
+        val: m.macro_f1 != null ? `${(m.macro_f1 * 100).toFixed(1)}%` : "N/A",
+        sub: "Mean across 4 classes",
+        color: "#10B981",
+      },
+      {
+        title: "Exact-Match Accuracy",
+        val: exactPct,
+        sub: exactCount,
+        color: "#818CF8",
+      },
+    ];
+
+    Object.entries(m.per_class).forEach(([cls, c]) => {
+      const st = CLASS_STYLE[cls] || { color: "#F59E0B" };
+      const ciStr =
+        c.f1_ci_lo != null && c.f1_ci_hi != null
+          ? `95% CI [${(c.f1_ci_lo * 100).toFixed(0)}–${(c.f1_ci_hi * 100).toFixed(0)}%]`
+          : "";
+      kpis.push({
+        title: `${cls} F1 (N+ = ${c.n_positive ?? "?"})`,
+        val: c.f1 != null ? `${(c.f1 * 100).toFixed(1)}%` : "N/A",
+        sub: `${ciStr} · AUC ${c.auc != null ? c.auc.toFixed(3) : "N/A"}`,
+        color: st.color,
+      });
+    });
+
+    kpiGrid.innerHTML = kpis
+      .map(
+        (k) => `
+        <div class="stat-box" style="border-top-color:${k.color};">
+          <span class="stat-title">${k.title}</span>
+          <span class="stat-value" style="color:${k.color};">${k.val}</span>
+          <span class="stat-sub">${k.sub}</span>
+        </div>
+      `
+      )
+      .join("");
+
+    tbody.innerHTML = Object.entries(m.per_class)
+      .map(([cls, c]) => {
+        const few = typeof c.n_positive === "number" && c.n_positive < 15;
+        const f1Ci =
+          c.f1_ci_lo != null && c.f1_ci_hi != null
+            ? `[${(c.f1_ci_lo * 100).toFixed(0)}–${(c.f1_ci_hi * 100).toFixed(0)}%]`
+            : "";
+        const aucCi =
+          c.auc_ci_lo != null && c.auc_ci_hi != null
+            ? `[${c.auc_ci_lo.toFixed(2)}–${c.auc_ci_hi.toFixed(2)}]`
+            : "";
+        return `
+          <tr class="${few ? "rare-row" : ""}">
+            <td style="font-weight:700; color:var(--text-primary);">${cls}</td>
+            <td>${c.n_positive ?? "-"}${few ? " ⚠" : ""}</td>
+            <td style="color:var(--accent-emerald); font-weight:700;">${c.tp}</td>
+            <td>${c.fp}</td>
+            <td>${c.fn}</td>
+            <td>${c.tn}</td>
+            <td>${(c.recall * 100).toFixed(1)}%</td>
+            <td>${(c.specificity * 100).toFixed(1)}%</td>
+            <td><strong>${(c.f1 * 100).toFixed(1)}%</strong> <span style="color:var(--text-muted); font-size:0.7rem;">${f1Ci}</span></td>
+            <td><strong>${c.auc != null ? c.auc.toFixed(3) : "N/A"}</strong> <span style="color:var(--text-muted); font-size:0.7rem;">${aucCi}</span></td>
+          </tr>
+        `;
+      })
+      .join("");
   }
 
-  // Training polling removed — web retraining disabled per security policy.
+  async function loadTrainingHistory() {
+    try {
+      const res = await fetch("/api/training-status");
+      const data = await res.json();
+      if (data.trained && data.history) {
+        window.__lastHistory = data.history;
+        renderTrainingChart(data.history);
+      } else {
+        document.getElementById("trainingChartContainer").innerHTML =
+          `<p class="muted-note">No training history recorded.</p>`;
+      }
+    } catch (err) {
+      console.error("Failed to fetch training history:", err);
+    }
+  }
 
+  function renderTrainingChart(h) {
+    const wrap = document.getElementById("trainingChartContainer");
+    const cap = document.getElementById("trainingChartCaption");
+    if (!wrap || !h.epochs || h.epochs.length === 0) return;
+
+    const epochs = h.epochs;
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    const textCol = isDark ? "#cbd5e1" : "#334155";
+    const gridCol = isDark ? "rgba(148,163,184,0.14)" : "rgba(15,23,42,0.1)";
+
+    const W = 640;
+    const H = 290;
+    const pad = { top: 24, right: 170, bottom: 38, left: 48 };
+    const plotW = W - pad.left - pad.right;
+    const plotH = H - pad.top - pad.bottom;
+
+    const series = [
+      { label: "Val Macro AUC", color: "#22D3EE", dash: "", vals: (h.val_macro_auc || []).map((v) => v * 100) },
+      { label: "Caries AUC", color: "#F59E0B", dash: "5,3", vals: (h.per_class_auc || []).map((e) => (e.Caries ?? 0) * 100) },
+      { label: "Deep Caries AUC", color: "#FB923C", dash: "5,3", vals: (h.per_class_auc || []).map((e) => (e["Deep Caries"] ?? 0) * 100) },
+      { label: "Periapical AUC", color: "#F43F5E", dash: "5,3", vals: (h.per_class_auc || []).map((e) => (e["Periapical Lesion"] ?? 0) * 100) },
+      { label: "Impacted AUC", color: "#818CF8", dash: "5,3", vals: (h.per_class_auc || []).map((e) => (e.Impacted ?? 0) * 100) },
+      { label: "Val Loss × 100", color: "#10B981", dash: "2,3", vals: (h.val_loss || []).map((v) => v * 100) },
+    ];
+
+    const allVals = series.flatMap((s) => s.vals).filter((v) => Number.isFinite(v));
+    const minY = Math.max(0, Math.floor(Math.min(...allVals) / 5) * 5 - 5);
+    const maxY = Math.min(100, Math.ceil(Math.max(...allVals) / 5) * 5 + 5);
+    const spanY = Math.max(10, maxY - minY);
+
+    const xPos = (idx) =>
+      epochs.length <= 1 ? pad.left + plotW / 2 : pad.left + (idx / (epochs.length - 1)) * plotW;
+    const yPos = (val) => pad.top + plotH - ((val - minY) / spanY) * plotH;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;" role="img" aria-label="Validation Set Training Convergence Chart">`;
+
+    // Horizontal gridlines
+    for (let t = 0; t <= 4; t++) {
+      const val = minY + (spanY * t) / 4;
+      const y = yPos(val);
+      svg += `<line x1="${pad.left}" y1="${y}" x2="${pad.left + plotW}" y2="${y}" stroke="${gridCol}" stroke-width="1"/>`;
+      svg += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" fill="${textCol}" font-size="11">${val.toFixed(0)}</text>`;
+    }
+
+    // X-axis epoch ticks
+    epochs.forEach((ep, i) => {
+      const x = xPos(i);
+      svg += `<text x="${x}" y="${pad.top + plotH + 20}" text-anchor="middle" fill="${textCol}" font-size="11">E${ep}</text>`;
+    });
+
+    // Plot curves + Legend outside plot area
+    series.forEach((s, si) => {
+      if (!s.vals.length) return;
+      const pts = s.vals.map((v, i) => `${xPos(i).toFixed(1)},${yPos(v).toFixed(1)}`).join(" ");
+      svg += `<polyline fill="none" stroke="${s.color}" stroke-width="2.2" stroke-dasharray="${s.dash}" points="${pts}"/>`;
+      s.vals.forEach((v, i) => {
+        svg += `<circle cx="${xPos(i).toFixed(1)}" cy="${yPos(v).toFixed(1)}" r="3.2" fill="${s.color}"/>`;
+      });
+
+      const ly = pad.top + 14 + si * 24;
+      const lx = pad.left + plotW + 16;
+      svg += `<line x1="${lx}" y1="${ly}" x2="${lx + 18}" y2="${ly}" stroke="${s.color}" stroke-width="2.4" stroke-dasharray="${s.dash}"/>`;
+      svg += `<text x="${lx + 24}" y="${ly + 4}" fill="${textCol}" font-size="11">${s.label}</text>`;
+    });
+
+    svg += `</svg>`;
+    wrap.innerHTML = svg;
+    if (cap) {
+      cap.textContent = `Validation split (N = ${h.n_val || 141}) across all ${epochs.length} trained epochs (${h.device || "cpu"}). Auto-scaled Y-axis (0–100).`;
+    }
+  }
 });

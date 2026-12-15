@@ -5,7 +5,12 @@ No Periodontitis — not present in DENTEX ground-truth.
 Built-in Grad-CAM for real gradient-based saliency maps.
 """
 
+import hashlib
+import os
 import sys
+import urllib.request
+from pathlib import Path
+
 try:
     import torch
     import torch.nn as nn
@@ -21,6 +26,12 @@ except ImportError:
 
 import numpy as np
 import cv2
+
+DEFAULT_MODEL_URL = (
+    "https://github.com/AhmadBurhan676/dental-disease-detection/"
+    "releases/download/v1.0.0/dental_model.pth"
+)
+DEFAULT_MODEL_SHA256 = "72d2ae154c8790deaaafa9ea137c9bc78fbdf61d687586ad789ec68729237ff1"
 
 # ---------------------------------------------------------------------------
 # SINGLE SOURCE OF TRUTH — matches backend/dataset_prep.py exactly
@@ -165,6 +176,95 @@ class DentalOPGNet(nn.Module if TORCH_AVAILABLE else object):
         H, W = input_tensor.shape[2], input_tensor.shape[3]
         return cv2.resize(cam, (W, H))
 
+    def generate_all_gradcams(self, input_tensor) -> tuple[list[float], dict[str, np.ndarray]]:
+        """
+        Compute class probabilities and per-class Grad-CAM maps in a SINGLE forward pass.
+        Cuts peak memory and CPU latency significantly compared to separate passes.
+        """
+        self.eval()
+        self.zero_grad()
+        logits = self.forward(input_tensor)
+        probs = torch.sigmoid(logits).squeeze(0).detach().cpu().numpy().tolist()
+
+        H, W = input_tensor.shape[2], input_tensor.shape[3]
+        cams: dict[str, np.ndarray] = {}
+        n_classes = logits.shape[1]
+
+        for idx, cls_name in enumerate(DISEASE_CLASSES[:n_classes]):
+            self.zero_grad()
+            logits[0, idx].backward(retain_graph=(idx < n_classes - 1))
+            grads = self._gradients
+            acts = self._activations
+            if grads is None or acts is None:
+                cams[cls_name] = np.zeros((H, W), dtype=np.float32)
+                continue
+            weights = torch.mean(grads, dim=(2, 3), keepdim=True)
+            cam = torch.sum(weights * acts, dim=1).squeeze(0)
+            cam = F.relu(cam).detach().cpu().numpy()
+            cam = cam - cam.min()
+            cam = cam / (cam.max() + 1e-8)
+            cams[cls_name] = cv2.resize(cam, (W, H))
+
+        self._gradients = None
+        self._activations = None
+        return probs, cams
+
+
+def verify_sha256(file_path: str | Path, expected_sha256: str) -> bool:
+    """Return True if file matches expected hex SHA256 digest."""
+    if not expected_sha256:
+        return True
+    h = hashlib.sha256()
+    with open(file_path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest().lower() == expected_sha256.lower()
+
+
+def ensure_model_weights(
+    local_path: str | Path = "models/dental_model.pth",
+    cache_path: str | Path = "/tmp/dental_model.pth",
+) -> Path | None:
+    """
+    Resolve model weights from local disk, /tmp cache, or remote release URL.
+    Verifies SHA256 checksum on download; returns None on any failure.
+    Set DENTAL_ALLOW_REMOTE_WEIGHTS=0 to disable network downloads (e.g. unit tests).
+    """
+    expected_hash = os.environ.get("DENTAL_MODEL_SHA256", DEFAULT_MODEL_SHA256)
+    for candidate in (Path(local_path), Path(cache_path)):
+        if candidate.exists() and candidate.stat().st_size > 0:
+            if verify_sha256(candidate, expected_hash):
+                return candidate
+            print(f"[Model] Checksum mismatch for {candidate}; ignoring cached file.")
+
+    if os.environ.get("DENTAL_ALLOW_REMOTE_WEIGHTS", "1") == "0":
+        return None
+
+    url = os.environ.get("DENTAL_MODEL_URL", DEFAULT_MODEL_URL)
+    target = Path(cache_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp_part = target.with_suffix(".pth.part")
+    try:
+        print(f"[Model] Downloading weights from {url} -> {target}")
+        req = urllib.request.Request(url, headers={"User-Agent": "DentalVisionAI/2.0"})
+        with urllib.request.urlopen(req, timeout=60) as resp, open(tmp_part, "wb") as out:
+            while True:
+                chunk = resp.read(1 << 20)
+                if not chunk:
+                    break
+                out.write(chunk)
+        if not verify_sha256(tmp_part, expected_hash):
+            print("[Model] ERROR: Downloaded weights failed SHA256 verification.")
+            tmp_part.unlink(missing_ok=True)
+            return None
+        tmp_part.replace(target)
+        print(f"[Model] Verified and cached weights at {target}")
+        return target
+    except Exception as e:
+        print(f"[Model] WARNING: Could not download weights: {e}")
+        tmp_part.unlink(missing_ok=True)
+        return None
+
 
 def load_trained_model(weights_path=None, device=None):
     """
@@ -174,6 +274,10 @@ def load_trained_model(weights_path=None, device=None):
     if not TORCH_AVAILABLE:
         return None
 
+    if weights_path and not Path(weights_path).exists():
+        print(f"[Model] WARNING: Weights file not found: {weights_path}")
+        return None
+
     if device is None:
         device = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -181,7 +285,7 @@ def load_trained_model(weights_path=None, device=None):
 
     if weights_path:
         try:
-            state = torch.load(weights_path, map_location=device)
+            state = torch.load(weights_path, map_location=device, weights_only=False)
             model.load_state_dict(state.get("model_state_dict", state))
             print(f"[Model] Loaded weights from {weights_path}")
         except Exception as e:

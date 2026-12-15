@@ -49,3 +49,38 @@ def test_training_status_endpoint():
     assert response.status_code == 200
     data = response.json()
     assert "hardware" in data
+
+
+def test_index_and_samples_endpoints():
+    """GET / serves the web UI and /api/samples returns DENTEX test samples."""
+    r_idx = client.get("/")
+    assert r_idx.status_code == 200
+    assert "DentalVision" in r_idx.text
+
+    r_smp = client.get("/api/samples")
+    assert r_smp.status_code == 200
+    samples = r_smp.json()
+    assert isinstance(samples, list) and len(samples) >= 3
+    assert "ground_truth" in samples[0]
+
+
+def test_vercel_entrypoint_imports_app():
+    """api/index.py exports the real FastAPI app cleanly."""
+    from api.index import app as vercel_app
+    assert vercel_app is app
+
+
+def test_predict_sample_endpoint():
+    """POST /api/predict-sample uses real model or returns 503 without weights."""
+    import backend.app
+    backend.app.model_instance = None
+    weights_path = backend.app.MODELS_DIR / "dental_model.pth"
+
+    response = client.post("/api/predict-sample", json={"filename": "sample_1.png", "enhance": True})
+    if not weights_path.exists():
+        assert response.status_code == 503
+    else:
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["success"] is True
+        assert set(payload["visualizations"]["per_class_heatmaps"].keys()) == set(DISEASE_CLASSES)

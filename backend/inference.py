@@ -20,9 +20,9 @@ except ImportError:
 
 from backend.model import DISEASE_CLASSES, DentalOPGNet, load_trained_model
 
-# Input resolution — panoramic aspect ratio preserved
-INPUT_H = 512
-INPUT_W = 1024
+# Input resolution — matches training & evaluation (panoramic 2:1 aspect ratio)
+INPUT_H = 256
+INPUT_W = 512
 
 IMAGENET_MEAN = [0.485, 0.456, 0.406]
 IMAGENET_STD  = [0.229, 0.224, 0.225]
@@ -97,13 +97,32 @@ def run_gradcam(model, pil_image: Image.Image, class_idx: int, device: str = "cp
 
 def run_all_gradcams(model, pil_image: Image.Image, device: str = "cpu") -> dict[str, np.ndarray]:
     """
-    Compute Grad-CAM for every disease class.
+    Compute Grad-CAM for every disease class using a shared forward pass.
     Returns {class_name: heatmap_array}.
     """
-    result = {}
-    for idx, cls_name in enumerate(DISEASE_CLASSES):
-        result[cls_name] = run_gradcam(model, pil_image, idx, device)
-    return result
+    _, cams = run_inference_and_gradcams(model, pil_image, device=device)
+    return cams
+
+
+def run_inference_and_gradcams(
+    model, pil_image: Image.Image, device: str = "cpu"
+) -> tuple[dict, dict[str, np.ndarray]]:
+    """
+    Compute both class probabilities and all per-class Grad-CAM maps in one forward pass.
+    Returns ({"probabilities": [...], "classes": DISEASE_CLASSES}, {class_name: heatmap}).
+    """
+    if model is None:
+        raise RuntimeError(
+            "Model weights not found. Run 'python -m backend.train' first "
+            "to train the model and save models/dental_model.pth."
+        )
+    if not TORCH_AVAILABLE:
+        raise RuntimeError("PyTorch is not installed.")
+
+    tensor = preprocess_image(pil_image).to(device)
+    tensor.requires_grad_(True)
+    probs, cams = model.generate_all_gradcams(tensor)
+    return {"probabilities": probs, "classes": DISEASE_CLASSES}, cams
 
 
 def overlay_heatmap(np_rgb: np.ndarray, cam: np.ndarray, alpha: float = 0.4) -> np.ndarray:

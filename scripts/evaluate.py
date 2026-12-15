@@ -136,6 +136,9 @@ def evaluate():
         fn = int(((1 - y_pred) * y_true).sum())
         tn = int(((1 - y_pred) * (1 - y_true)).sum())
         specificity = tn / (tn + fp) if (tn + fp) > 0 else 0.0
+        n_positive = int(y_true.sum())
+
+        # Bootstrap CI for AUC
         if y_true.sum() > 0:
             try:
                 auc = roc_auc_score(y_true, y_prob)
@@ -145,6 +148,26 @@ def evaluate():
                 auc, auc_lo, auc_hi = None, None, None
         else:
             auc, auc_lo, auc_hi = None, None, None
+
+        # Bootstrap CI for F1
+        rng = np.random.default_rng(42)
+        f1_boots = []
+        for _ in range(1000):
+            idx = rng.integers(0, n_eval, size=n_eval)
+            yb_t, yb_p = y_true[idx], y_pred[idx]
+            if yb_t.sum() == 0:
+                continue
+            try:
+                _, _, bf1, _ = precision_recall_fscore_support(yb_t, yb_p, average="binary", zero_division=0)
+                f1_boots.append(bf1)
+            except Exception:
+                pass
+        if f1_boots:
+            f1_ci_lo = round(float(np.percentile(f1_boots, 2.5)), 4)
+            f1_ci_hi = round(float(np.percentile(f1_boots, 97.5)), 4)
+        else:
+            f1_ci_lo, f1_ci_hi = None, None
+
         per_class[cls] = {
             "auc": round(float(auc), 4) if auc is not None else None,
             "auc_ci_lo": auc_lo,
@@ -152,23 +175,32 @@ def evaluate():
             "precision": round(float(prec), 4),
             "recall": round(float(rec), 4),
             "f1": round(float(f1), 4),
+            "f1_ci_lo": f1_ci_lo,
+            "f1_ci_hi": f1_ci_hi,
             "specificity": round(float(specificity), 4),
             "tp": tp, "fp": fp, "fn": fn, "tn": tn,
-            "n_positive": int(y_true.sum()),
+            "n_positive": n_positive,
         }
 
     macro_auc = round(float(np.mean(auc_values)), 4) if auc_values else None
+    macro_f1 = round(float(np.mean([v["f1"] for v in per_class.values()])), 4)
+
+    # Exact-match accuracy (all labels for an image must match)
+    exact_match = int((preds == all_labels_np.astype(int)).all(axis=1).sum())
+    exact_match_acc = round(exact_match / n_eval, 4)
 
     metrics = {
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "n_samples_eval": n_eval,
-        "split": "test (DENTEX official validation — 50 images with ground truth)",
+        "split": f"test (DENTEX official validation — {n_eval} images with ground truth)",
         "threshold": 0.5,
         "disease_classes": DISEASE_CLASSES,
         "macro_auc": macro_auc,
-        "macro_f1": round(float(np.mean([v["f1"] for v in per_class.values()])), 4),
+        "macro_f1": macro_f1,
         "macro_precision": round(float(np.mean([v["precision"] for v in per_class.values()])), 4),
         "macro_recall": round(float(np.mean([v["recall"] for v in per_class.values()])), 4),
+        "exact_match_accuracy": exact_match_acc,
+        "exact_match_count": exact_match,
         "per_class": per_class,
         "elapsed_seconds": round(elapsed, 2),
         "is_fabricated": False,

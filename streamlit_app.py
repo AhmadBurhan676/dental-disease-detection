@@ -1,10 +1,12 @@
 """
 DentalVision AI - Streamlit Web Application
-Panoramic Dental Radiography Pathology Diagnostics for 3 Diseases:
-1. Dental Caries
-2. Periapical Lesion
-3. Periodontitis
-Using Panoramic Dental Radiography Benchmark Dataset by Román et al. / Orvile with an AI-accelerated backend.
+Panoramic Dental Radiography Pathology Detection for 4 DENTEX Disease Classes:
+1. Caries
+2. Deep Caries
+3. Periapical Lesion
+4. Impacted
+Dataset: DENTEX (Hamamci et al., MICCAI 2023) — ibrahimhamamci/DENTEX on Hugging Face.
+License: CC BY-NC-SA 4.0. Periodontitis is NOT in DENTEX annotations and is excluded.
 
 Design: Soft Claymorphic / Neumorphic Clinical Interface
 Features: Dual Theme Engine (Light & Dark), SVG Vector Clinical Icons, Fluid Micro-Interactions.
@@ -112,16 +114,18 @@ def load_metrics_data():
             try:
                 hist_raw = json.loads(history_file.read_text(encoding="utf-8"))
                 # Build history dict for chart
-                per_class_f1 = {}
+                per_class_auc = {}
                 for epoch_data in hist_raw.get("per_class_auc", []):
                     for cls, auc in (epoch_data or {}).items():
-                        if cls not in per_class_f1:
-                            per_class_f1[cls] = []
-                        per_class_f1[cls].append(auc if auc is not None else 0.0)
+                        if cls not in per_class_auc:
+                            per_class_auc[cls] = []
+                        per_class_auc[cls].append(auc if auc is not None else 0.0)
                 normalized["history"] = {
                     "epochs": hist_raw.get("epochs", []),
+                    # Store as AUC × 100 so the chart can display on 0–100 scale
                     "val_accuracy": [v * 100 for v in hist_raw.get("val_macro_auc", [])],
-                    "per_class_f1": per_class_f1,
+                    "val_loss": hist_raw.get("val_loss", []),
+                    "per_class_f1": per_class_auc,
                 }
             except Exception:
                 pass
@@ -331,7 +335,9 @@ def generate_report_image(orig_img: np.ndarray, overlay_img: np.ndarray, report_
 # ------------------------------------------------------------------------------
 @st.cache_data
 def generate_training_chart_figure(theme: str, history_dict: dict):
-    """Generates theme-aware matplotlib convergence chart figure cached by theme & data."""
+    """Generates theme-aware matplotlib convergence chart figure cached by theme & data.
+    Auto-scales y-axis, plots all per-class AUC curves and val loss, moves legend outside.
+    """
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -343,39 +349,75 @@ def generate_training_chart_figure(theme: str, history_dict: dict):
     muted_color = "#9DA7B3" if is_dark else "#4B535D"
     grid_color = (1.0, 1.0, 1.0, 0.08) if is_dark else (0.0, 0.0, 0.0, 0.08)
 
-    epochs = history_dict.get("epochs", list(range(1, 11)))
-    val_acc = history_dict.get("val_accuracy", [])
-    per_class_f1 = history_dict.get("per_class_f1", {})
+    epochs = history_dict.get("epochs", [])
+    val_acc = history_dict.get("val_accuracy", [])        # stored as percent (AUC × 100)
+    per_class_f1 = history_dict.get("per_class_f1", {})   # per-class AUC per epoch
+    val_loss = history_dict.get("val_loss", [])
 
-    fig, ax = plt.subplots(figsize=(8, 4))
+    fig, ax = plt.subplots(figsize=(9, 4.5))
     fig.patch.set_facecolor(bg)
     ax.set_facecolor(surface)
 
-    if val_acc:
-        ax.plot(epochs, val_acc, label="Val Accuracy (%)", color="#F26B7A",
-                linewidth=2.4, marker="o", markersize=4, markerfacecolor="#F26B7A", markeredgewidth=0)
+    curve_colors = ["#F59E0B", "#fb923c", "#F43F5E", "#8B5CF6"]
+    line_handles = []
 
-    curve_colors = ["#F59E0B", "#10B981", "#0EA5E9", "#8B5CF6"]
+    if val_acc and epochs:
+        h, = ax.plot(epochs, val_acc, label="Macro AUC × 100 (val set)",
+                     color="#F26B7A", linewidth=2.4, marker="o",
+                     markersize=4, markerfacecolor="#F26B7A", markeredgewidth=0)
+        line_handles.append(h)
+
     for idx, (cls_name, f1_scores) in enumerate(per_class_f1.items()):
+        if not f1_scores:
+            continue
         col = curve_colors[idx % len(curve_colors)]
-        scaled_scores = [s * 100 if max(f1_scores) <= 1.0 else s for s in f1_scores]
-        ax.plot(epochs, scaled_scores, label=f"{cls_name} F1 (%)", color=col,
-                linewidth=2.2, marker="o", markersize=4, markerfacecolor=col, markeredgewidth=0)
+        # scores may be raw AUC (0–1); scale for readability
+        scaled = [s * 100 if max(f1_scores) <= 1.01 else s for s in f1_scores]
+        ep = epochs[:len(scaled)]
+        h, = ax.plot(ep, scaled, label=f"{cls_name} AUC × 100", color=col,
+                     linewidth=2.0, marker="o", markersize=4,
+                     markerfacecolor=col, markeredgewidth=0, linestyle="--")
+        line_handles.append(h)
+
+    # Second axis: validation loss
+    if val_loss and epochs:
+        ax2 = ax.twinx()
+        ax2.set_facecolor(surface)
+        h2, = ax2.plot(epochs[:len(val_loss)], val_loss,
+                       label="Val Loss", color="#6EE7B7",
+                       linewidth=1.8, marker="s", markersize=4,
+                       markerfacecolor="#6EE7B7", markeredgewidth=0, linestyle=":")
+        line_handles.append(h2)
+        ax2.set_ylabel("Val Loss", color=muted_color, fontsize=9)
+        ax2.tick_params(colors=muted_color, labelsize=8)
+        for sp in ax2.spines.values():
+            sp.set_edgecolor(muted_color)
+            sp.set_alpha(0.3)
+        ax2.yaxis.label.set_color(muted_color)
 
     ax.set_xlabel("Epoch", color=text_color, fontsize=10)
-    ax.set_ylabel("Score (%)", color=text_color, fontsize=10)
+    ax.set_ylabel("Score (AUC × 100)", color=text_color, fontsize=10)
     ax.tick_params(colors=muted_color, labelsize=9)
     for sp in ax.spines.values():
         sp.set_edgecolor(muted_color)
         sp.set_alpha(0.3)
     ax.grid(True, color=grid_color, linewidth=0.8)
-    ax.set_ylim(65, 95)
-    ax.set_xlim(1, max(epochs) if epochs else 10)
-    ax.legend(
+    # Auto-scale — only set x-range
+    if epochs:
+        ax.set_xlim(min(epochs), max(epochs))
+    ax.yaxis.label.set_color(text_color)
+    ax.xaxis.label.set_color(text_color)
+
+    # Legend outside plot area (right side)
+    labels = [h.get_label() for h in line_handles]
+    fig.legend(
+        line_handles, labels,
         facecolor=surface, edgecolor=muted_color,
-        labelcolor=text_color, fontsize=8.5,
-        loc="lower right", framealpha=0.9
+        labelcolor=text_color, fontsize=8,
+        loc="center left", bbox_to_anchor=(1.0, 0.5),
+        framealpha=0.9
     )
+    ax.set_title("Validation Set — Training Convergence", color=text_color, fontsize=10.5, pad=8)
     plt.tight_layout(pad=1.5)
     return fig
 
@@ -968,7 +1010,7 @@ with st.sidebar:
         st.rerun()
 
     html_block("<hr style='border-color:var(--border-subtle); margin:1.2rem 0;'>")
-    st.caption("DentalVision AI v2.2 &bull; Benchmark Dataset: Román et al. Sensors 2021")
+    st.caption("DentalVision AI v2.3 · DENTEX Dataset (Hamamci et al., MICCAI 2023)")
 
 st.markdown(get_theme_css(st.session_state["theme"]), unsafe_allow_html=True)
 
@@ -1087,9 +1129,11 @@ if "Analysis Studio" in mode:
                     except Exception as e:
                         inference_error = str(e)
                 else:
+                    _is_local = os.environ.get("STREAMLIT_SERVER_HEADLESS", "0") == "0"
                     inference_error = (
-                        "Model weights not found. Run `python -m backend.train` to train the "
-                        "model first, then restart this app."
+                        "Model weights not found. Run `python -m backend.train` first, then restart this app."
+                        if _is_local else
+                        "Model temporarily unavailable."
                     )
 
                 if inference_error:
@@ -1107,12 +1151,25 @@ if "Analysis Studio" in mode:
                         composite_cam = np.zeros((H, W), dtype=np.float32)
                     overlay_display = overlay_heatmap(np_img, composite_cam, alpha=heatmap_opacity)
 
-            # View modes
+            # View modes — Grad-CAM options disabled when model is not loaded
             html_block("<div style='margin-top:0.8rem;'></div>")
+            _has_heatmap = model_ready and not inference_error
+            _all_modes = ["Composite Grad-CAM Overlay", "Side-by-Side (Raw vs CLAHE vs Overlay)", "Original Radiograph (Raw)", "CLAHE Enhanced View"]
+            _safe_modes = ["Original Radiograph (Raw)", "CLAHE Enhanced View"]  # always available
+            _default_mode = "Composite Grad-CAM Overlay" if _has_heatmap else "Original Radiograph (Raw)"
+            if _has_heatmap:
+                _mode_options = _all_modes
+            else:
+                _mode_options = _safe_modes
             view_mode = st.selectbox(
                 "Radiograph Viewing Mode:",
-                ["Composite Grad-CAM Overlay", "Side-by-Side (Raw vs CLAHE vs Overlay)", "Original Radiograph (Raw)", "CLAHE Enhanced View"]
+                _mode_options,
+                index=0,
+                help="Grad-CAM options are only available after the model loads successfully." if not _has_heatmap else None,
+                disabled=False
             )
+            if not _has_heatmap and view_mode in ("Composite Grad-CAM Overlay", "Side-by-Side (Raw vs CLAHE vs Overlay)"):
+                view_mode = "Original Radiograph (Raw)"
 
             if view_mode == "Side-by-Side (Raw vs CLAHE vs Overlay)":
                 col_s1, col_s2, col_s3 = st.columns(3)
@@ -1145,14 +1202,18 @@ if "Analysis Studio" in mode:
         if selected_image is not None:
             if report is None:
                 # Model not available — already showed error above
-                html_block("""
-                <div class="clay-card" style="text-align:center; padding:2rem 1.5rem;">
-                <h4 style="margin:0 0 0.5rem 0; font-weight:700; color:var(--text);">Model Not Ready</h4>
-                <p style="color:var(--text-muted); font-size:0.88rem; max-width:320px; margin:0 auto;">
-                Train the model first with <code>python -m backend.train</code>,
-                then restart the app to enable real AI analysis.
-                </p>
-                </div>""")
+                _is_local = os.environ.get("STREAMLIT_SERVER_HEADLESS", "0") == "0"
+                _detail = (
+                    "To run locally: <code>python -m backend.train</code>, then restart this app."
+                    if _is_local else
+                    "The model weights are temporarily unavailable. Please try again later."
+                )
+                html_block(
+                    '<div class="clay-card" style="text-align:center; padding:2rem 1.5rem;">'
+                    '<h4 style="margin:0 0 0.5rem 0; font-weight:700; color:var(--text);">Model Temporarily Unavailable</h4>'
+                    f'<p style="color:var(--text-muted); font-size:0.88rem; max-width:360px; margin:0 auto;">{_detail}</p>'
+                    '</div>'
+                )
             else:
                 health_color = report.get('health_color', '#10B981')
                 html_block(f"""
@@ -1285,6 +1346,8 @@ elif "Model Metrics" in mode:
 
         overall_acc = metrics_data.get("overall_accuracy")
         mean_auc = metrics_data.get("mean_auc_roc")
+        macro_f1 = metrics_data.get("macro_f1")
+        n_eval = metrics_data.get("n_samples_eval", "?")
         baseline_label = metrics_data.get("baseline_label")
         baseline_acc = metrics_data.get("baseline_overall_accuracy")
         baseline_auc = metrics_data.get("baseline_mean_auc_roc")
@@ -1299,7 +1362,7 @@ elif "Model Metrics" in mode:
                     {badge_html(badge_text, level=badge_level, icon_name="shield_check")}
                     {demo_badge_markup}
                     <span class="clay-chip">
-                        {icon("database", size=14, color="var(--text-muted)")} {metrics_data.get("n_samples_eval", 598)} OPG SAMPLES
+                        {icon("database", size=14, color="var(--text-muted)")} {metrics_data.get("n_samples_eval", "?")} TEST IMAGES
                     </span>
                     <span class="clay-chip">
                         DENTEX (MICCAI 2023)
@@ -1321,16 +1384,25 @@ elif "Model Metrics" in mode:
         metric_cols = st.columns(2 + len(DISEASE_KEYS))
 
         with metric_cols[0]:
+            # Show macro-F1 (always present) instead of "Overall Accuracy N/A"
+            mf1_str = f"{macro_f1 * 100:.1f}%" if (macro_f1 is not None and macro_f1 <= 1.0) else (
+                f"{macro_f1:.1f}%" if macro_f1 is not None else "N/A"
+            )
             st.metric(
-                "Overall Accuracy",
-                f"{overall_acc:.1f}%" if overall_acc is not None else "N/A",
-                delta=acc_delta,
-                help=f"Percentage of correctly classified radiographs across all pathologies. Baseline: {baseline_label or 'None'}"
+                "Macro F1 (test set)",
+                mf1_str,
+                delta=None,
+                help=f"Macro-averaged F1 across all {len(DISEASE_KEYS)} classes on the {n_eval}-image test split. "
+                     "F1 = harmonic mean of precision and recall at threshold 0.5."
             )
 
         for col_idx, cls_name in enumerate(DISEASE_KEYS, start=1):
             cls_data = per_class_metrics.get(cls_name, {})
             f1_val = cls_data.get("f1")
+            auc_val = cls_data.get("auc")
+            auc_ci_lo = cls_data.get("auc_ci_lo")
+            auc_ci_hi = cls_data.get("auc_ci_hi")
+            n_pos = cls_data.get("n_positive", "?")
             base_f1 = cls_data.get("baseline_f1")
             f1_str = f"{f1_val * 100:.1f}%" if (f1_val is not None and f1_val <= 1.0) else (f"{f1_val:.1f}%" if f1_val is not None else "N/A")
             f1_delta = None
@@ -1338,12 +1410,20 @@ elif "Model Metrics" in mode:
                 diff = (f1_val - base_f1) * 100 if f1_val <= 1.0 else (f1_val - base_f1)
                 f1_delta = f"{diff:+.1f}% vs baseline"
 
+            ci_note = ""
+            if auc_ci_lo is not None and auc_ci_hi is not None:
+                ci_note = f" AUC 95% CI [{auc_ci_lo:.3f}–{auc_ci_hi:.3f}]."
+
             with metric_cols[col_idx]:
                 st.metric(
                     f"{cls_name} F1",
                     f1_str,
                     delta=f1_delta,
-                    help=f"F1-Score (harmonic mean of precision and recall) for {cls_name}. Balances missed detections against false alarms."
+                    help=(
+                        f"F1-Score for {cls_name} on the {n_eval}-image test split "
+                        f"({n_pos} positives).{ci_note} "
+                        "Classes with few positives have wide confidence intervals — treat estimates cautiously."
+                    )
                 )
 
         with metric_cols[-1]:
@@ -1351,7 +1431,7 @@ elif "Model Metrics" in mode:
                 "Mean ROC-AUC",
                 f"{mean_auc:.3f}" if mean_auc is not None else "N/A",
                 delta=auc_delta,
-                help="Area Under the Receiver Operating Characteristic curve measures disease discrimination across all decision thresholds."
+                help="Macro-average AUC-ROC across all classes on the test split. Measures discrimination ability across all thresholds."
             )
 
         html_block("<hr style='border-color:var(--border-subtle); margin:1.6rem 0;'>")
@@ -1359,30 +1439,37 @@ elif "Model Metrics" in mode:
         col_chart, col_matrix = st.columns([1.2, 1.0], gap="large")
 
         with col_chart:
-            html_block(f"<h3 style='font-size:1.2rem; font-weight:700; margin-bottom:0.8rem; display:flex; align-items:center; gap:8px; color:var(--text);'>{icon('analytics', size=20, color='var(--accent)')} Training Convergence & Disease F1 Progression</h3>")
+            html_block(f"<h3 style='font-size:1.2rem; font-weight:700; margin-bottom:0.8rem; display:flex; align-items:center; gap:8px; color:var(--text);'>{icon('analytics', size=20, color='var(--accent)')} Validation Set — Training Convergence</h3>")
             history = metrics_data.get("history")
-            if history:
+            if history and history.get("epochs"):
                 chart_fig = generate_training_chart_figure(st.session_state["theme"], history)
                 st.pyplot(chart_fig, use_container_width=True)
+                n_ep = len(history["epochs"])
+                st.caption(f"Trained {n_ep} epoch(s) on CPU · Legend shows all plotted series · Right axis = validation loss")
             else:
                 st.info("No training history data recorded in metrics file.")
 
         with col_matrix:
-            html_block(f"<h3 style='font-size:1.2rem; font-weight:700; margin-bottom:0.8rem; display:flex; align-items:center; gap:8px; color:var(--text);'>{icon('microscope', size=20, color='var(--accent)')} Clinical Confusion Matrix</h3>")
+            html_block(f"<h3 style='font-size:1.2rem; font-weight:700; margin-bottom:0.8rem; display:flex; align-items:center; gap:8px; color:var(--text);'>{icon('microscope', size=20, color='var(--accent)')} Per-class confusion counts</h3>")
             table_rows = []
             for cls_name in DISEASE_KEYS:
                 c_data = per_class_metrics.get(cls_name, {})
                 tp = c_data.get("tp", "-")
                 fp = c_data.get("fp", "-")
                 fn = c_data.get("fn", "-")
+                n_pos = c_data.get("n_positive", "-")
                 rec = c_data.get("recall")
                 rec_str = f"{rec*100:.1f}%" if (rec is not None and rec <= 1.0) else (f"{rec:.1f}%" if rec is not None else "-")
                 spec = c_data.get("specificity")
                 spec_str = f"{spec*100:.1f}%" if (spec is not None and spec <= 1.0) else (f"{spec:.1f}%" if spec is not None else "-")
+                # Flag classes with few positives
+                few = isinstance(n_pos, int) and n_pos < 15
+                row_style = " background:rgba(245,158,11,0.07);" if few else ""
 
                 table_rows.append(
-                    f'<tr style="border-bottom:1px solid var(--border-subtle);">'
+                    f'<tr style="border-bottom:1px solid var(--border-subtle);{row_style}">'
                     f'<td style="text-align:left; padding:8px; font-weight:600; color:var(--text);">{cls_name}</td>'
+                    f'<td style="color:var(--text-muted); font-size:0.8rem;" title="Positives in test set">{n_pos}{"⚠" if few else ""}</td>'
                     f'<td style="color:var(--text);">{tp}</td><td style="color:var(--text);">{fp}</td><td style="color:var(--text);">{fn}</td>'
                     f'<td style="color:#10B981; font-weight:700;">{rec_str}</td>'
                     f'<td style="color:var(--text);">{spec_str}</td>'
@@ -1391,36 +1478,44 @@ elif "Model Metrics" in mode:
 
             rows_markup = "".join(table_rows)
 
-            html_block(f"""
-            <div class="clay-card" style="padding:1.2rem; margin-bottom:1rem;">
-                <table style="width:100%; border-collapse:collapse; font-size:0.86rem; text-align:center;">
-                    <thead>
-                        <tr style="border-bottom:2px solid var(--border-subtle); color:var(--accent);">
-                            <th style="text-align:left; padding:8px; color:var(--accent);">Target Pathology</th>
-                            <th style="padding:8px; color:var(--accent);" title="True Positives">TP</th>
-                            <th style="padding:8px; color:var(--accent);" title="False Positives">FP</th>
-                            <th style="padding:8px; color:var(--accent);" title="False Negatives">FN</th>
-                            <th style="padding:8px; color:var(--accent);" title="Sensitivity / Recall">Recall</th>
-                            <th style="padding:8px; color:var(--accent);" title="Specificity">Spec.</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {rows_markup}
-                    </tbody>
-                </table>
-            </div>
-            """)
+            html_block(
+                '<div class="clay-card" style="padding:1.2rem; margin-bottom:1rem;">'
+                '<table style="width:100%; border-collapse:collapse; font-size:0.86rem; text-align:center;">'
+                '<thead>'
+                '<tr style="border-bottom:2px solid var(--border-subtle); color:var(--accent);">'
+                '<th style="text-align:left; padding:8px; color:var(--accent);">Pathology</th>'
+                '<th style="padding:8px; color:var(--accent);" title="Positives in test set">N+</th>'
+                '<th style="padding:8px; color:var(--accent);" title="True Positives">TP</th>'
+                '<th style="padding:8px; color:var(--accent);" title="False Positives">FP</th>'
+                '<th style="padding:8px; color:var(--accent);" title="False Negatives">FN</th>'
+                '<th style="padding:8px; color:var(--accent);" title="Sensitivity / Recall">Recall</th>'
+                '<th style="padding:8px; color:var(--accent);" title="Specificity">Spec.</th>'
+                '</tr>'
+                '</thead>'
+                f'<tbody>{rows_markup}</tbody>'
+                '</table>'
+                '<p style="font-size:0.76rem; color:var(--text-muted); margin:0.5rem 0 0 0;">'
+                '⚠ Classes with fewer than 15 positive examples in the test set have highly uncertain estimates — treat with caution.'
+                '</p>'
+                '</div>'
+            )
 
-            html_block(f"""
-            <div class="clay-card" style="border-left: 4px solid var(--accent);">
-                <h4 style="margin:0 0 0.4rem 0; font-size:0.95rem; color:var(--accent); display:flex; align-items:center; gap:6px;">
-                    {icon("shield_check", size=18, color="var(--accent)")} Radiographic Reliability Note
-                </h4>
-                <p style="margin:0; font-size:0.84rem; line-height:1.45; color:var(--text);">
-                    The model achieves <strong>{f"{mean_auc:.3f} Mean AUC" if mean_auc is not None else "evaluated discrimination"}</strong> on the benchmark dataset. Performance figures reflect validation on the Owandy I-max Touch clinical dataset.
-                </p>
-            </div>
-            """)
+            split_desc = metrics_data.get("split", f"test ({n_eval} images)")
+            auc_str = f"{mean_auc:.3f}" if mean_auc is not None else "N/A"
+            macro_f1_str = f"{macro_f1 * 100:.1f}%" if (macro_f1 is not None and macro_f1 <= 1.0) else "N/A"
+            html_block(
+                '<div class="clay-card" style="border-left: 4px solid var(--accent);">'
+                f'<h4 style="margin:0 0 0.4rem 0; font-size:0.95rem; color:var(--accent); display:flex; align-items:center; gap:6px;">'
+                f'{icon("shield_check", size=18, color="var(--accent)")} Radiographic Reliability Note'
+                '</h4>'
+                f'<p style="margin:0; font-size:0.84rem; line-height:1.45; color:var(--text);">'
+                f'Results come from the <strong>TEST split of {n_eval} DENTEX images</strong> (official validation set with ground truth). '
+                f'Macro AUC: <strong>{auc_str}</strong> · Macro F1: <strong>{macro_f1_str}</strong>. '
+                f'Dataset: DENTEX (Hamamci et al., MICCAI 2023, CC BY-NC-SA 4.0). '
+                f'<em>No tuning was done on the test set.</em>'
+                '</p>'
+                '</div>'
+            )
 
         html_block("<hr style='border-color:var(--border-subtle); margin:1.6rem 0;'>")
         html_block("<h3 style='font-size:1.2rem; font-weight:700; margin-bottom:0.8rem; color:var(--text);'>Pathology Classification Summary</h3>")

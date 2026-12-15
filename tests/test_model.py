@@ -39,3 +39,16 @@ def test_load_trained_model_missing_file():
     """load_trained_model should return None if file does not exist (never silent fake)."""
     model = load_trained_model(weights_path="models/non_existent_weights.pth")
     assert model is None
+
+
+def test_verify_sha256(tmp_path):
+    """verify_sha256 accurately validates digest matches and mismatches."""
+    import hashlib
+    from backend.model import verify_sha256
+
+    sample_file = tmp_path / "weights.bin"
+    content = b"dental-opg-test-bytes"
+    sample_file.write_bytes(content)
+    digest = hashlib.sha256(content).hexdigest()
+    assert verify_sha256(sample_file, digest) is True
+    assert verify_sha256(sample_file, "0" * 64) is False
