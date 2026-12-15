@@ -100,12 +100,44 @@ document.addEventListener("DOMContentLoaded", () => {
   let activeSampleGroundTruth = [];
   let activeUploadFile = null;
 
+  // ── API Helper (HF Space base URL, 60s timeout, 1 retry on cold start) ────
+  const API_BASE = (window.DENTAL_API_BASE || "").replace(/\/$/, "");
+
+  async function apiFetch(path, options = {}, { onColdStart } = {}) {
+    const url = `${API_BASE}${path}`;
+    const attempt = async (timeoutMs) => {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { ...options, signal: ctrl.signal });
+        return res;
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
+    try {
+      const res = await attempt(60000);
+      if (res.status === 502 || res.status === 503 || res.status === 504) {
+        if (onColdStart) onColdStart();
+        await new Promise((r) => setTimeout(r, 2500));
+        return await attempt(60000);
+      }
+      return res;
+    } catch (err) {
+      if (onColdStart) onColdStart();
+      await new Promise((r) => setTimeout(r, 2500));
+      return await attempt(60000);
+    }
+  }
+
   // ── Initialize ────────────────────────────────────────────────────────────
   setupTabs();
   setupDropzone();
   setupViewTools();
   setupCamSelector();
   setupThresholdFilter();
+  apiFetch("/api/health").catch(() => {});
   loadModelInfoAndMetrics();
   loadSamples();
   loadTrainingHistory();
@@ -135,7 +167,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // ── Model Info & Real Metrics ─────────────────────────────────────────────
   async function loadModelInfoAndMetrics() {
     try {
-      const res = await fetch("/api/model-info");
+      const res = await apiFetch("/api/model-info");
       const data = await res.json();
 
       modelReady = data.status === "ready";
@@ -236,7 +268,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // ── Samples Loader ────────────────────────────────────────────────────────
   async function loadSamples() {
     try {
-      const res = await fetch("/api/samples");
+      const res = await apiFetch("/api/samples");
       const samples = await res.json();
       if (!Array.isArray(samples) || samples.length === 0) {
         samplesContainer.innerHTML = `<p class="muted-note">No bundled test samples found.</p>`;
@@ -384,13 +416,17 @@ document.addEventListener("DOMContentLoaded", () => {
   // ── Inference Calls ───────────────────────────────────────────────────────
   async function runSampleInference(filename, title) {
     uploadAlert.style.display = "none";
-    showLoading(true);
+    showLoading(true, "Analyzing radiograph...");
     try {
-      const res = await fetch("/api/predict-sample", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ filename, enhance: isEnhanceActive }),
-      });
+      const res = await apiFetch(
+        "/api/predict-sample",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename, enhance: isEnhanceActive }),
+        },
+        { onColdStart: () => showLoading(true, "Starting server... (first request may take up to 60s)") }
+      );
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.detail || `Server returned ${res.status}`);
@@ -405,12 +441,16 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function runFileInference(file) {
-    showLoading(true);
+    showLoading(true, "Analyzing radiograph...");
     const formData = new FormData();
     formData.append("file", file);
     formData.append("enhance", String(isEnhanceActive));
     try {
-      const res = await fetch("/api/predict", { method: "POST", body: formData });
+      const res = await apiFetch(
+        "/api/predict",
+        { method: "POST", body: formData },
+        { onColdStart: () => showLoading(true, "Starting server... (first request may take up to 60s)") }
+      );
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.detail || `Server returned ${res.status}`);
@@ -610,7 +650,9 @@ document.addEventListener("DOMContentLoaded", () => {
     thresholdCount.textContent = `${shown} of ${currentPrediction.report.diseases.length} ≥ threshold`;
   }
 
-  function showLoading(show) {
+  function showLoading(show, msg = "Analyzing radiograph...") {
+    const txt = inferenceOverlay?.querySelector(".loading-text");
+    if (txt) txt.textContent = msg;
     inferenceOverlay.style.display = show ? "flex" : "none";
   }
 
@@ -810,7 +852,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function loadTrainingHistory() {
     try {
-      const res = await fetch("/api/training-status");
+      const res = await apiFetch("/api/training-status");
       const data = await res.json();
       if (data.trained && data.history) {
         window.__lastHistory = data.history;

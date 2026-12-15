@@ -1,11 +1,16 @@
-# Exclude local training datasets, raw model binaries (fetched with SHA256 check on cold start), and tests
+# Exclude all Python/ML/dataset/training files from Vercel static deployment
+api/
+backend/
 data/
+datasets/
 dataset_processed/
 models/*.pth
-tests/
 scripts/
+tests/
 streamlit_app.py
-static/screenshots/
+static/
+requirements*.txt
+Dockerfile
 __pycache__/
 *.pyc
 .pytest_cache/

@@ -1,13 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "fluid": true,
-  "functions": {
-    "api/index.py": {
-      "maxDuration": 60,
-      "includeFiles": "{backend/**,models/*.json,public/static/samples/manifest.json}",
-      "excludeFiles": "{data/**,dataset_processed/**,models/*.pth,tests/**,scripts/**,streamlit_app.py,static/screenshots/**}"
-    }
-  },
+  "outputDirectory": "public",
   "headers": [
     {
       "source": "/static/(.*)",

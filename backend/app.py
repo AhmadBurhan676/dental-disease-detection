@@ -52,11 +52,20 @@ app = FastAPI(
     version="2.3.0"
 )
 
+ALLOWED_ORIGINS = [
+    o.strip()
+    for o in os.environ.get(
+        "ALLOWED_ORIGINS",
+        "https://dental-disease-detection-mu.vercel.app,http://127.0.0.1:8000,http://localhost:8000",
+    ).split(",")
+    if o.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
 
@@ -129,6 +138,17 @@ async def serve_index():
     if index_file.exists():
         return FileResponse(index_file)
     return HTMLResponse("<h1>DentalVision AI Backend Ready</h1><p>API docs available at <a href='/docs'>/docs</a>.</p>")
+
+
+@app.get("/api/health")
+async def health_check():
+    """Lightweight health & warm-up endpoint for Hugging Face Space."""
+    model_ready = get_or_load_model() is not None
+    return {
+        "status": "ok",
+        "model_ready": model_ready,
+        "runtime": get_system_info()["runtime"],
+    }
 
 
 @app.get("/api/model-info")
