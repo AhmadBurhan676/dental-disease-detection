@@ -1,13 +1,13 @@
-/* DentalVision AI — Clinical Radiology Workstation Theme (Light & Dark, WCAG AA) */
+/* DentalVision AI — Claymorphic Clinical Workstation Theme (Light & Dark, WCAG AA) */
 
 :root {
-  --bg-primary: #090d16;
-  --bg-secondary: #111827;
-  --bg-card: rgba(17, 24, 39, 0.92);
-  --bg-elevated: rgba(30, 41, 59, 0.65);
-  --bg-subtle: rgba(255, 255, 255, 0.04);
-  --border-color: rgba(148, 163, 184, 0.16);
-  --border-strong: rgba(56, 189, 248, 0.35);
+  --bg-primary: #141824;
+  --bg-secondary: #1b2030;
+  --bg-card: #1e2436;
+  --bg-elevated: #252c42;
+  --bg-subtle: #181d2c;
+  --border-color: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(56, 189, 248, 0.4);
 
   --text-primary: #f1f5f9;
   --text-secondary: #cbd5e1;
@@ -21,26 +21,39 @@
   --accent-rose: #f43f5e;
   --accent-indigo: #818cf8;
 
-  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.25);
-  --shadow-md: 0 10px 30px -10px rgba(0, 0, 0, 0.55);
-  --shadow-glow: 0 0 18px rgba(34, 211, 238, 0.28);
+  /* Claymorphism Shadows (Dark) */
+  --clay-shadow:
+    10px 10px 24px rgba(7, 10, 18, 0.72),
+    -6px -6px 16px rgba(46, 56, 84, 0.28),
+    inset 2px 2px 5px rgba(255, 255, 255, 0.08),
+    inset -3px -3px 8px rgba(7, 10, 18, 0.55);
+  --clay-shadow-sm:
+    5px 5px 12px rgba(7, 10, 18, 0.6),
+    -3px -3px 9px rgba(46, 56, 84, 0.24),
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.07),
+    inset -2px -2px 5px rgba(7, 10, 18, 0.45);
+  --clay-inset:
+    inset 4px 4px 10px rgba(7, 10, 18, 0.7),
+    inset -3px -3px 8px rgba(46, 56, 84, 0.22);
+  --shadow-glow: 0 6px 20px rgba(34, 211, 238, 0.28);
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
   --radius-full: 9999px;
 
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --font-main: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 }
 
 [data-theme="light"] {
-  --bg-primary: #f1f5f9;
-  --bg-secondary: #e2e8f0;
-  --bg-card: #ffffff;
-  --bg-elevated: #f8fafc;
-  --bg-subtle: rgba(15, 23, 42, 0.04);
-  --border-color: rgba(15, 23, 42, 0.11);
+  --bg-primary: #e6ebf2;
+  --bg-secondary: #dfe5ee;
+  --bg-card: #eef2f8;
+  --bg-elevated: #f5f8fc;
+  --bg-subtle: #e3e9f2;
+  --border-color: rgba(255, 255, 255, 0.7);
   --border-strong: rgba(2, 132, 199, 0.35);
 
   --text-primary: #0f172a;
@@ -55,9 +68,21 @@
   --accent-rose: #be123c;
   --accent-indigo: #4f46e5;
 
-  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
-  --shadow-md: 0 8px 24px -6px rgba(15, 23, 42, 0.08);
-  --shadow-glow: 0 4px 14px rgba(2, 132, 199, 0.22);
+  /* Claymorphism Shadows (Light) */
+  --clay-shadow:
+    10px 10px 22px rgba(163, 177, 198, 0.55),
+    -8px -8px 20px rgba(255, 255, 255, 0.9),
+    inset 2px 2px 6px rgba(255, 255, 255, 0.95),
+    inset -3px -3px 8px rgba(163, 177, 198, 0.35);
+  --clay-shadow-sm:
+    5px 5px 12px rgba(163, 177, 198, 0.45),
+    -4px -4px 10px rgba(255, 255, 255, 0.85),
+    inset 1.5px 1.5px 4px rgba(255, 255, 255, 0.9),
+    inset -2px -2px 5px rgba(163, 177, 198, 0.25);
+  --clay-inset:
+    inset 4px 4px 9px rgba(163, 177, 198, 0.55),
+    inset -4px -4px 9px rgba(255, 255, 255, 0.85);
+  --shadow-glow: 0 6px 18px rgba(2, 132, 199, 0.24);
 }
 
 * {
@@ -163,16 +188,16 @@ body {
   align-items: center;
   gap: 0.35rem;
   background: var(--bg-subtle);
-  padding: 0.25rem;
+  padding: 0.3rem;
   border-radius: var(--radius-full);
-  border: 1px solid var(--border-color);
+  box-shadow: var(--clay-inset);
 }
 
 .nav-btn {
   background: transparent;
   border: 1px solid transparent;
   color: var(--text-secondary);
-  padding: 0.5rem 1.1rem;
+  padding: 0.5rem 1.15rem;
   border-radius: var(--radius-full);
   font-size: 0.84rem;
   font-weight: 600;
@@ -181,18 +206,19 @@ body {
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  transition: all 0.18s ease;
+  transition: all 0.24s var(--ease-spring);
 }
 
 .nav-btn:hover {
   color: var(--text-primary);
-  background: var(--bg-subtle);
+  transform: translateY(-1px);
 }
 
 .nav-btn.active {
-  background: rgba(34, 211, 238, 0.14);
+  background: var(--bg-elevated);
   color: var(--accent-cyan);
   border-color: var(--border-strong);
+  box-shadow: var(--clay-shadow-sm);
 }
 
 .nav-actions-right {
@@ -276,25 +302,30 @@ body {
 
 .tab-pane {
   display: none;
-  animation: fadeIn 0.22s ease-out;
 }
 
 .tab-pane.active {
   display: block;
+  animation: clayFadeSlide 0.36s var(--ease-spring) both;
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes clayFadeSlide {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* CARDS */
+/* CARDS — Claymorphic Inflated Surfaces */
 .card {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
-  padding: 1.25rem;
-  box-shadow: var(--shadow-md);
+  padding: 1.35rem;
+  box-shadow: var(--clay-shadow);
+  transition: transform 0.28s var(--ease-spring), box-shadow 0.28s var(--ease-spring), border-color 0.25s ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
 }
 
 .card-header {
@@ -693,8 +724,9 @@ body {
   border-radius: var(--radius-md);
   overflow: hidden;
   cursor: pointer;
-  background: var(--bg-subtle);
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  background: var(--bg-elevated);
+  box-shadow: var(--clay-shadow-sm);
+  transition: transform 0.28s var(--ease-spring), border-color 0.22s ease, box-shadow 0.28s var(--ease-spring);
   text-align: left;
   padding: 0;
   font-family: inherit;
@@ -703,9 +735,9 @@ body {
 
 .sample-thumbnail:hover,
 .sample-thumbnail.selected {
-  transform: translateY(-2px);
+  transform: translateY(-4px) scale(1.01);
   border-color: var(--accent-cyan);
-  box-shadow: var(--shadow-glow);
+  box-shadow: var(--clay-shadow), var(--shadow-glow);
 }
 
 .sample-thumbnail img {
@@ -1075,11 +1107,18 @@ body {
 }
 
 .stat-box {
-  background: var(--bg-subtle);
+  background: var(--bg-elevated);
   border: 1px solid var(--border-color);
   border-top: 3px solid var(--accent-cyan);
   border-radius: var(--radius-md);
-  padding: 0.9rem 1rem;
+  padding: 0.95rem 1.05rem;
+  box-shadow: var(--clay-shadow-sm);
+  transition: transform 0.25s var(--ease-spring), box-shadow 0.25s var(--ease-spring);
+}
+
+.stat-box:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--clay-shadow);
 }
 
 .stat-title {
