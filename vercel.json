@@ -8,11 +8,6 @@
       "excludeFiles": "{data/**,dataset_processed/**,models/*.pth,tests/**,scripts/**,streamlit_app.py,static/screenshots/**}"
     }
   },
-  "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index.py" },
-    { "source": "/docs", "destination": "/api/index.py" },
-    { "source": "/openapi.json", "destination": "/api/index.py" }
-  ],
   "headers": [
     {
       "source": "/static/(.*)",
