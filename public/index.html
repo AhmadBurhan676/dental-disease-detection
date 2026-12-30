@@ -1,16 +1,21 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DentalVision AI — Panoramic Radiography Research Studio</title>
-  <meta name="description" content="Multi-label panoramic dental X-ray classifier trained on the DENTEX (MICCAI 2023) dataset with authentic Grad-CAM visual explanations.">
+  <title>DentalAI — Healthcare AI Panoramic Radiography Dashboard</title>
+  <meta name="description"
+    content="Multi-label panoramic dental X-ray classifier trained on the DENTEX (MICCAI 2023) dataset with authentic Grad-CAM visual explanations.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/style.css?v=2">
 </head>
+
 <body>
   <div class="app-layout">
 
@@ -21,8 +26,8 @@
           <i class="fa-solid fa-tooth"></i>
         </div>
         <div class="brand-text">
-          <span class="brand-title">DentalVision<span class="brand-accent">AI</span></span>
-          <span class="brand-subtitle">DENTEX Panoramic OPG Explorer</span>
+          <span class="brand-title">Dental<span class="brand-accent">AI</span></span>
+          <span class="brand-subtitle">Panoramic X-ray Screening</span>
         </div>
       </div>
 
@@ -51,7 +56,7 @@
       <!-- ================================================================ -->
       <!-- TAB 1: ANALYSIS STUDIO                                           -->
       <!-- ================================================================ -->
-      <section id="tab-studio" class="tab-pane active">
+      <section id="tab-studio" class="tab-pane active" role="tabpanel">
         <div class="studio-grid">
 
           <!-- LEFT: PACS Viewport + Controls + Samples -->
@@ -91,7 +96,8 @@
                     <i class="fa-solid fa-folder-open"></i> Choose Radiograph
                     <input type="file" id="fileInput" accept="image/png,image/jpeg,image/jpg" hidden>
                   </label>
-                  <span class="file-hint">Accepts PNG, JPG, JPEG up to 15 MB · Auto-scaled for fast serverless inference</span>
+                  <span class="file-hint">Accepts PNG, JPG, JPEG up to 15 MB · Auto-scaled for fast serverless
+                    inference</span>
                 </div>
 
                 <!-- Friendly Validation Error Banner -->
@@ -111,7 +117,8 @@
                     <div class="compare-line"></div>
                     <div class="compare-knob"><i class="fa-solid fa-arrows-left-right"></i></div>
                   </div>
-                  <input type="range" id="compareRange" class="compare-range" min="0" max="100" value="50" style="display:none;" aria-label="Before/After Split Position">
+                  <input type="range" id="compareRange" class="compare-range" min="0" max="100" value="50"
+                    style="display:none;" aria-label="Before/After Split Position">
                   <div class="compare-badges" id="compareBadges" style="display:none;">
                     <span class="cmp-tag">Raw OPG</span>
                     <span class="cmp-tag cmp-tag-right">CLAHE + Grad-CAM</span>
@@ -181,8 +188,9 @@
                 <div class="status-details">
                   <span class="status-label">Summary Observation</span>
                   <h2 class="status-title" id="statusTitle">Awaiting Radiograph</h2>
-                  <p class="status-summary" id="statusSummary">
-                    Select a DENTEX test sample or upload a panoramic dental X-ray to compute model scores and Grad-CAM heatmaps.
+                  <p class="status-summary" id="statusSummary" aria-live="polite">
+                    Select a DENTEX test sample or upload a panoramic dental X-ray to compute model scores and Grad-CAM
+                    heatmaps.
                   </p>
                 </div>
               </div>
@@ -197,20 +205,29 @@
               <div class="threshold-bar">
                 <div class="threshold-top">
                   <label for="thresholdSlider"><i class="fa-solid fa-filter"></i> Confidence Threshold Filter</label>
-                  <span class="threshold-value"><strong id="thresholdVal">25%</strong> &middot; <span id="thresholdCount">4 classes</span></span>
+                  <span class="threshold-value"><strong id="thresholdVal">25%</strong> &middot; <span
+                      id="thresholdCount">4 classes</span></span>
                 </div>
-                <input type="range" id="thresholdSlider" min="10" max="90" step="5" value="25">
+                <input type="range" id="thresholdSlider" min="10" max="90" step="5" value="25" disabled>
               </div>
             </div>
 
+            <!-- Decision Support Note -->
+            <p class="clinical-note"
+              style="font-size:0.85rem;font-weight:600;color:var(--accent-cyan);padding:8px 12px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-sm);">
+              <i class="fa-solid fa-circle-info" aria-hidden="true"></i> Decision support only. A dentist must confirm
+              findings.
+            </p>
+
             <!-- 4 Dynamic Disease Cards -->
-            <div class="diseases-container" id="diseasesContainer">
+            <div class="diseases-container" id="diseasesContainer" aria-live="polite">
               <!-- Rendered dynamically from DISEASE_METADATA -->
             </div>
 
             <!-- Export & Reset Actions -->
             <div class="card actions-card">
-              <button class="btn-outline" id="btnDownloadReport" disabled title="Export PNG summary with original, Grad-CAM, scores, and disclaimer">
+              <button class="btn-outline" id="btnDownloadReport" disabled
+                title="Export PNG summary with original, Grad-CAM, scores, and disclaimer">
                 <i class="fa-solid fa-file-arrow-down"></i> Download Report (PNG)
               </button>
               <button class="btn-primary" id="btnNewScan">
@@ -225,7 +242,7 @@
       <!-- ================================================================ -->
       <!-- TAB 2: MODEL METRICS & VALIDATION                                -->
       <!-- ================================================================ -->
-      <section id="tab-metrics" class="tab-pane">
+      <section id="tab-metrics" class="tab-pane" role="tabpanel">
         <div class="training-grid">
 
           <!-- Evaluation Summary Card -->
@@ -233,7 +250,8 @@
             <div class="card-header">
               <div class="header-left">
                 <i class="fa-solid fa-chart-pie"></i>
-                <span>Held-Out Test Split Evaluation (DENTEX Official Validation · N = <span id="evalTestN">--</span>)</span>
+                <span>Held-Out Test Split Evaluation (DENTEX Official Validation · N = <span
+                    id="evalTestN">--</span>)</span>
               </div>
               <span class="badge badge-validated" id="evalStatusBadge">
                 <i class="fa-solid fa-check-circle"></i> Evaluation Results
@@ -282,12 +300,16 @@
                       </tr>
                     </thead>
                     <tbody id="confusionTableBody">
-                      <tr><td colspan="10">Loading...</td></tr>
+                      <tr>
+                        <td colspan="10">Loading...</td>
+                      </tr>
                     </tbody>
                   </table>
                 </div>
                 <p class="table-footnote">
-                  <i class="fa-solid fa-triangle-exclamation"></i> Classes with fewer than 15 positive examples (<code>N+ &lt; 15</code>) have wide confidence intervals — interpret estimates cautiously. No hyperparameters or thresholds were tuned on the test set.
+                  <i class="fa-solid fa-triangle-exclamation"></i> Classes with fewer than 15 positive examples
+                  (<code>N+ &lt; 15</code>) have wide confidence intervals — interpret estimates cautiously. No
+                  hyperparameters or thresholds were tuned on the test set.
                 </p>
               </div>
             </div>
@@ -298,18 +320,72 @@
             <div class="card-header">
               <div class="header-left">
                 <i class="fa-solid fa-chart-area"></i>
-                <span>Generated Test-Split ROC Curves &amp; Confusion Matrices</span>
+                <span>Per-Class Summary &amp; Evaluation Plots</span>
               </div>
-              <span class="badge-sub">Generated by <code>scripts/evaluate.py</code></span>
+              <span class="badge-sub">DENTEX Test Split (n=50)</span>
+            </div>
+            <div class="table-scroll" style="margin-bottom:16px;">
+              <table class="metrics-table" id="perClassSummaryTable">
+                <thead>
+                  <tr>
+                    <th>Pathology</th>
+                    <th>AUC (95% CI)</th>
+                    <th>Precision</th>
+                    <th>Recall</th>
+                    <th>F1 Score</th>
+                    <th>Specificity</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Caries</td>
+                    <td>0.7006 (0.5221&ndash;0.8552)</td>
+                    <td>0.8000</td>
+                    <td>0.7568</td>
+                    <td>0.7778</td>
+                    <td>0.4615</td>
+                  </tr>
+                  <tr>
+                    <td>Deep Caries</td>
+                    <td>0.6733 (0.5073&ndash;0.8253)</td>
+                    <td>0.6429</td>
+                    <td>0.4500</td>
+                    <td>0.5294</td>
+                    <td>0.8333</td>
+                  </tr>
+                  <tr>
+                    <td>Periapical Lesion</td>
+                    <td>0.5449 (0.2491&ndash;0.7943)</td>
+                    <td>0.1364</td>
+                    <td>0.4286</td>
+                    <td>0.2069</td>
+                    <td>0.5581</td>
+                  </tr>
+                  <tr>
+                    <td>Impacted</td>
+                    <td>Not available</td>
+                    <td>Not available</td>
+                    <td>Not available</td>
+                    <td>Not available</td>
+                    <td>Not available</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
             <div class="eval-plots-grid">
               <div class="plot-box">
                 <h4>Per-Class ROC Curves (50 Test Images)</h4>
-                <img src="/static/roc_curve.png" alt="DENTEX Test Set ROC Curves" loading="lazy" onerror="this.alt='ROC curve plot unavailable'">
+                <img src="/static/roc_curve.png" alt="DENTEX Test Set ROC Curves" loading="lazy"
+                  onerror="this.alt='ROC curve plot unavailable'">
+                <p class="table-footnote">Shows true-positive vs. false-positive rate across thresholds; higher area
+                  under the curve (AUC) indicates better discrimination.</p>
               </div>
               <div class="plot-box">
                 <h4>Per-Class 2&times;2 Confusion Matrices</h4>
-                <img src="/static/confusion_matrix.png" alt="DENTEX Test Set Confusion Matrices" loading="lazy" onerror="this.alt='Confusion matrix plot unavailable'">
+                <img id="confusionMatrixImg" src="/static/confusion_matrix.png" alt="DENTEX Test Set Confusion Matrices"
+                  loading="lazy" onerror="this.alt='Confusion matrix plot unavailable'">
+                <p class="table-footnote">Compares predicted vs. ground-truth labels at threshold 0.50, showing true
+                  positives, false positives, false negatives, and true negatives.</p>
               </div>
             </div>
           </div>
@@ -320,14 +396,15 @@
       <!-- ================================================================ -->
       <!-- TAB 3: DATASET INFO (DENTEX)                                     -->
       <!-- ================================================================ -->
-      <section id="tab-dataset" class="tab-pane">
+      <section id="tab-dataset" class="tab-pane" role="tabpanel">
         <div class="card dataset-info-card">
           <div class="card-header">
             <div class="header-left">
               <i class="fa-solid fa-book-medical"></i>
               <span>DENTEX — Dental Enumeration &amp; Diagnosis Benchmark</span>
             </div>
-            <a href="https://huggingface.co/datasets/ibrahimhamamci/DENTEX" target="_blank" rel="noopener noreferrer" class="badge-link">
+            <a href="https://huggingface.co/datasets/ibrahimhamamci/DENTEX" target="_blank" rel="noopener noreferrer"
+              class="badge-link">
               <i class="fa-solid fa-up-right-from-square"></i> Hugging Face: ibrahimhamamci/DENTEX
             </a>
           </div>
@@ -354,13 +431,19 @@
           <div class="dataset-section-block">
             <h3><i class="fa-solid fa-layer-group"></i> 1. Dataset Provenance, Splits &amp; Scope</h3>
             <p>
-              This application is trained exclusively on authentic COCO-annotated panoramic dental radiographs from the <strong>MICCAI 2023 DENTEX Challenge</strong> (<code>ibrahimhamamci/DENTEX</code>). Bounding-box labels (`categories_3`) are converted into image-level multi-label targets without synthetic augmentation of unseen classes.
+              This application is trained exclusively on authentic COCO-annotated panoramic dental radiographs from the
+              <strong>MICCAI 2023 DENTEX Challenge</strong> (<code>ibrahimhamamci/DENTEX</code>). Bounding-box labels
+              (`categories_3`) are converted into image-level multi-label targets without synthetic augmentation of
+              unseen classes.
             </p>
             <ul>
-              <li><strong>Training Split:</strong> 564 images (80% stratified split of 705 annotated training radiographs).</li>
+              <li><strong>Training Split:</strong> 564 images (80% stratified split of 705 annotated training
+                radiographs).</li>
               <li><strong>Validation Split:</strong> 141 images (20% holdout used solely for checkpoint selection).</li>
-              <li><strong>Test Split:</strong> 50 official DENTEX validation images (`validation_triple.json`) held out for unbiased evaluation.</li>
-              <li><strong>Excluded Class Notice:</strong> <strong>Periodontitis is NOT annotated in DENTEX</strong> and has been removed so no fabricated or proxy labels are presented.</li>
+              <li><strong>Test Split:</strong> 50 official DENTEX validation images (`validation_triple.json`) held out
+                for unbiased evaluation.</li>
+              <li><strong>Excluded Class Notice:</strong> <strong>Periodontitis is NOT annotated in DENTEX</strong> and
+                has been removed so no fabricated or proxy labels are presented.</li>
             </ul>
           </div>
 
@@ -372,11 +455,25 @@
           </div>
 
           <div class="dataset-section-block">
-            <h3><i class="fa-solid fa-quote-left"></i> 3. Academic Citation &amp; Model Notes</h3>
+            <details class="citation-box">
+              <summary style="cursor:pointer;font-weight:600;"><i class="fa-solid fa-microchip" aria-hidden="true"></i>
+                3. Technical Model Details (Expandable)</summary>
+              <div style="margin-top:8px;">
+                <strong>Active Model:</strong> ResNet50 multi-label classifier with model attention map (Grad-CAM)
+                visualization.<br>
+                <strong>Research Resources (Not Integrated in Live Inference):</strong> DenseNet121, EfficientNet-B0,
+                and ConvNeXt-Tiny are stored separately for offline experimentation only.
+              </div>
+            </details>
+          </div>
+
+          <div class="dataset-section-block">
+            <h3><i class="fa-solid fa-quote-left"></i> 4. Academic Citation &amp; Model Notes</h3>
             <div class="citation-box">
               Hamamci, I.E.; Er, S.; Simsar, E.; Yuksel, A.E. et al.<br>
-              <strong>DENTEX: An Abnormal Tooth Detection with Dental Enumeration and Diagnosis Benchmark for Panoramic X-rays.</strong><br>
-              <em>arXiv preprint arXiv:2305.19112</em> (2023) · MICCAI 2023 Challenge.
+              <strong>DENTEX: An Abnormal Tooth Detection with Dental Enumeration and Diagnosis Benchmark for Panoramic
+                X-rays.</strong><br>
+              <em>arXiv preprint arXiv:2305.19112</em> (2023) &middot; MICCAI 2023 Challenge.
             </div>
           </div>
 
@@ -387,13 +484,13 @@
 
     <!-- Footer -->
     <footer class="app-footer">
-      <span>DentalVision AI &bull; ResNet50 Multi-Label OPG Classifier (DENTEX Benchmark)</span>
-      <span>Research prototype &mdash; not for clinical diagnosis or treatment decisions.</span>
+      <span>DentalAI-A Digital Assistant For Dentist</span>
     </footer>
 
   </div>
 
   <script src="/js/config.js"></script>
-  <script src="/js/app.js"></script>
+  <script src="/js/app.js?v=2"></script>
 </body>
+
 </html>

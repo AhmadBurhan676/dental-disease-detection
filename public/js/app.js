@@ -145,8 +145,15 @@ document.addEventListener("DOMContentLoaded", () => {
   uploadAlertClose?.addEventListener("click", () => (uploadAlert.style.display = "none"));
 
   function showAlert(msg) {
-    uploadAlertText.textContent = msg;
+    uploadAlertText.innerHTML = `<span><strong>Model offline:</strong> ${msg}</span> <button type="button" class="btn-outline" id="btnRetryModel" style="margin-left:10px;padding:4px 12px;min-height:36px;">Retry</button>`;
+    uploadAlert.style.position = "static";
+    uploadAlert.style.marginTop = "12px";
     uploadAlert.style.display = "flex";
+    document.getElementById("btnRetryModel")?.addEventListener("click", () => {
+      uploadAlert.style.display = "none";
+      if (typeof checkHealth === "function") checkHealth();
+      if (typeof loadSamples === "function") loadSamples();
+    });
   }
 
   function setupTabs() {
@@ -224,8 +231,9 @@ document.addEventListener("DOMContentLoaded", () => {
             <div class="progress-bar">
               <div class="progress-fill" id="bar-${slug(cls.name)}" style="width:0%; background:${st.color};"></div>
             </div>
-            <div class="clinical-details">
-              <div class="detail-row">
+            <details class="clinical-details">
+              <summary style="cursor:pointer;font-size:0.8rem;font-weight:600;color:var(--accent-cyan);margin-top:6px;">Details</summary>
+              <div class="detail-row" style="margin-top:6px;">
                 <span class="detail-label">Hallmarks:</span>
                 <span class="detail-text">${cls.hallmarks}</span>
               </div>
@@ -233,11 +241,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 <span class="detail-label">Observation:</span>
                 <span class="detail-text" id="sev-${slug(cls.name)}">--</span>
               </div>
-              <div class="detail-row">
-                <span class="detail-label">Educational Note:</span>
-                <span class="detail-text">${cls.educational_note || "Professional clinical correlation required."}</span>
-              </div>
-            </div>
+            </details>
           </div>
         `;
       })
@@ -937,4 +941,34 @@ document.addEventListener("DOMContentLoaded", () => {
       cap.textContent = `Validation split (N = ${h.n_val || 141}) across all ${epochs.length} trained epochs (${h.device || "cpu"}). Auto-scaled Y-axis (0–100).`;
     }
   }
+});
+
+// Keyboard shortcuts for Analysis Studio (1-6: Grad-CAM layers, E: Enhance, I: Invert, C: Compare)
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.metaKey || e.ctrlKey || e.altKey) {
+    return;
+  }
+  const key = e.key.toLowerCase();
+  if (key >= "1" && key <= "6") {
+    const tabs = document.querySelectorAll(".cam-tab");
+    const target = tabs[Number(key) - 1];
+    if (target) target.click();
+  } else if (key === "e") {
+    document.getElementById("btnEnhance")?.click();
+  } else if (key === "i") {
+    document.getElementById("btnInvert")?.click();
+  } else if (key === "c") {
+    document.getElementById("btnCompare")?.click();
+  }
+});
+
+// Sync confusion matrix plot image with light/dark theme
+document.getElementById("themeToggleBtn")?.addEventListener("click", () => {
+  setTimeout(() => {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    const cmImg = document.getElementById("confusionMatrixImg");
+    if (cmImg) {
+      cmImg.src = isDark ? "/static/confusion_matrix_dark.png" : "/static/confusion_matrix.png";
+    }
+  }, 0);
 });

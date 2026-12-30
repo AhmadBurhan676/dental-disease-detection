@@ -1,84 +1,72 @@
-/* DentalVision AI — Claymorphic Clinical Workstation Theme (Light & Dark, WCAG AA) */
+/* DentalAI — Premium Healthcare AI SaaS Theme (Bento Grid + Minimalism + Subtle Glass + Swiss) */
 
-:root {
-  --bg-primary: #13101e;
-  --bg-secondary: #1a1529;
-  --bg-card: #1f1930;
-  --bg-elevated: #28213e;
-  --bg-subtle: #181326;
-  --border-color: rgba(233, 213, 255, 0.1);
-  --border-strong: rgba(167, 139, 250, 0.48);
+:root,
+[data-theme="light"] {
+  --navy-primary: #10243A;
+  --navy-secondary: #183650;
+  --teal-accent: #14B8A6;
 
-  --text-primary: #f5f3ff;
-  --text-secondary: #ddd6fe;
-  --text-muted: #a78bfa;
+  --bg-primary: #F4F7FB;
+  --bg-secondary: #EBF0F6;
+  --bg-card: #FFFFFF;
+  --bg-elevated: #FFFFFF;
+  --bg-subtle: #F8FAFC;
+  --border-color: #E5EBF2;
+  --border-strong: #CBD5E1;
 
-  --accent-cyan: #a78bfa;
-  --accent-blue: #8b5cf6;
-  --accent-emerald: #34d399;
-  --accent-amber: #fbbf24;
-  --accent-orange: #fb923c;
-  --accent-rose: #f472b6;
-  --accent-indigo: #c4b5fd;
+  --text-primary: #172B3A;
+  --text-secondary: #4A5568;
+  --text-muted: #718096;
 
-  /* Tactile Claymorphism Shadows (Dark Lilac/Plum) */
-  --clay-shadow:
-    12px 12px 24px rgba(8, 5, 16, 0.82),
-    -8px -8px 18px rgba(56, 44, 92, 0.34),
-    inset 1px 1px 2px rgba(245, 243, 255, 0.09);
-  --clay-shadow-sm:
-    6px 6px 14px rgba(8, 5, 16, 0.74),
-    -4px -4px 10px rgba(56, 44, 92, 0.28),
-    inset 1px 1px 2px rgba(245, 243, 255, 0.08);
-  --clay-inset:
-    inset 5px 5px 10px rgba(8, 5, 16, 0.78),
-    inset -4px -4px 8px rgba(56, 44, 92, 0.25);
-  --shadow-glow: 0 6px 20px rgba(139, 92, 246, 0.36);
+  --accent-cyan: #0F766E;
+  --accent-blue: #183650;
+  --accent-emerald: #0F766E;
+  --accent-amber: #D97706;
+  --accent-orange: #EA580C;
+  --accent-rose: #E11D48;
+  --accent-indigo: #10243A;
 
-  --radius-sm: 12px;
-  --radius-md: 18px;
-  --radius-lg: 24px;
+  /* Clean Bento Grid & Subtle Glassmorphism Shadows */
+  --clay-shadow: 0 1px 3px rgba(16, 36, 58, 0.05), 0 8px 24px rgba(16, 36, 58, 0.04);
+  --clay-shadow-sm: 0 1px 2px rgba(16, 36, 58, 0.04), 0 2px 8px rgba(16, 36, 58, 0.03);
+  --clay-inset: inset 0 1px 2px rgba(16, 36, 58, 0.05);
+  --shadow-glow: 0 4px 14px rgba(20, 184, 166, 0.22);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
   --radius-full: 9999px;
 
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-  --font-main: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-main: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 }
 
-[data-theme="light"] {
-  --bg-primary: #ede9fe;
-  --bg-secondary: #e4ddfc;
-  --bg-card: #f5f3ff;
-  --bg-elevated: #faf8ff;
-  --bg-subtle: #e7e1fc;
-  --border-color: rgba(255, 255, 255, 0.85);
-  --border-strong: rgba(124, 58, 237, 0.38);
+[data-theme="dark"] {
+  --bg-primary: #0B1929;
+  --bg-secondary: #10243A;
+  --bg-card: #132A43;
+  --bg-elevated: #183650;
+  --bg-subtle: #0F2034;
+  --border-color: rgba(229, 235, 242, 0.1);
+  --border-strong: rgba(20, 184, 166, 0.4);
 
-  --text-primary: #1e1b4b;
-  --text-secondary: #3b2f63;
-  --text-muted: #5b4d82;
+  --text-primary: #F4F7FB;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
 
-  --accent-cyan: #7c3aed;
-  --accent-blue: #6d28d9;
-  --accent-emerald: #059669;
-  --accent-amber: #d97706;
-  --accent-orange: #ea580c;
-  --accent-rose: #db2777;
-  --accent-indigo: #4f46e5;
+  --accent-cyan: #14B8A6;
+  --accent-blue: #38BDF8;
+  --accent-emerald: #2DD4BF;
+  --accent-amber: #FBBF24;
+  --accent-orange: #FB923C;
+  --accent-rose: #FB7185;
+  --accent-indigo: #60A5FA;
 
-  /* Tactile Claymorphism Shadows (Light Lilac) */
-  --clay-shadow:
-    12px 12px 24px rgba(167, 150, 212, 0.45),
-    -10px -10px 22px rgba(255, 255, 255, 0.96),
-    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.98);
-  --clay-shadow-sm:
-    6px 6px 14px rgba(167, 150, 212, 0.36),
-    -5px -5px 12px rgba(255, 255, 255, 0.92),
-    inset 1px 1px 2px rgba(255, 255, 255, 0.95);
-  --clay-inset:
-    inset 5px 5px 10px rgba(167, 150, 212, 0.46),
-    inset -5px -5px 10px rgba(255, 255, 255, 0.92);
-  --shadow-glow: 0 6px 18px rgba(124, 58, 237, 0.25);
+  --clay-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+  --clay-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
+  --clay-inset: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-glow: 0 4px 16px rgba(20, 184, 166, 0.25);
 }
 
 * {
@@ -1382,4 +1370,158 @@ body {
   .dataset-metrics-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* ==========================================================================
+   Accessibility, Glassmorphism & Swiss Design Polish
+   ========================================================================== */
+.navbar {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-color);
+}
+
+[data-theme="dark"] .navbar {
+  background: rgba(16, 36, 58, 0.88);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+a:focus-visible,
+.nav-btn:focus-visible,
+.cam-tab:focus-visible,
+.theme-toggle-btn:focus-visible {
+  outline: 2px solid #0F766E;
+  outline-offset: 2px;
+}
+
+[data-theme="dark"] button:focus-visible,
+[data-theme="dark"] input:focus-visible,
+[data-theme="dark"] select:focus-visible,
+[data-theme="dark"] a:focus-visible,
+[data-theme="dark"] .nav-btn:focus-visible,
+[data-theme="dark"] .cam-tab:focus-visible,
+[data-theme="dark"] .theme-toggle-btn:focus-visible {
+  outline: 2px solid #14B8A6;
+  outline-offset: 2px;
+}
+
+.nav-btn,
+.cam-tab,
+.theme-toggle-btn,
+.alert-close {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   Interactive Transitions & Micro-Animations
+   ========================================================================== */
+@keyframes tabFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tab-pane.active {
+  animation: tabFadeIn 0.28s var(--ease-spring) both;
+}
+
+.bento-card,
+.disease-card,
+.sample-card,
+.metric-card,
+.kpi-card {
+  transition:
+    transform 0.22s var(--ease-spring),
+    box-shadow 0.22s var(--ease-spring),
+    border-color 0.22s ease;
+}
+
+.disease-card:hover,
+.sample-card:hover,
+.metric-card:hover,
+.kpi-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(20, 184, 166, 0.45);
+  box-shadow: 0 8px 24px rgba(16, 36, 58, 0.08);
+}
+
+.nav-btn,
+.cam-tab,
+.btn-primary,
+.btn-secondary,
+.tool-btn,
+.theme-toggle-btn {
+  transition:
+    transform 0.16s var(--ease-spring),
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.nav-btn:active,
+.cam-tab:active,
+.btn-primary:active,
+.btn-secondary:active,
+.tool-btn:active,
+.theme-toggle-btn:active {
+  transform: scale(0.97);
+}
+
+.prob-bar-fill,
+.confidence-fill {
+  transition: width 0.55s var(--ease-spring), background-color 0.25s ease;
+}
+
+.dropzone.drag-over {
+  border-color: var(--teal-accent, #14B8A6);
+  background: rgba(20, 184, 166, 0.06);
+  transform: scale(1.01);
+}
+
+/* ==========================================================================
+   Compact One-Screen Layout & Theme Toggle Fix
+   ========================================================================== */
+.theme-toggle-btn {
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.samples-container,
+.samples-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.sample-card {
+  flex: 0 0 88px;
+  padding: 6px;
+}
+
+.sample-card img {
+  height: 48px;
+  object-fit: cover;
+  border-radius: 6px;
 }
